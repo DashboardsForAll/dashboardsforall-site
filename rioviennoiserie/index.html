@@ -1,0 +1,945 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="googlebot" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<script>
+  if (location.hostname === 'dashboardsforall.github.io') location.replace('https://www.dashboardsforall.com.br/rioviennoiserie/' + location.search + location.hash);
+  window.RV_ESTATICO = {arquivo: "dados.json"};
+</script>
+<title>Rio Viennoiserie · Gestão</title>
+<link rel="icon" href="assets/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{
+  --marinho:#3A466C; --marinho-escuro:#2B3453; --marinho-claro:#E7EAF2; --marinho-medio:#6B76A0;
+  --creme:#F7F4EE; --papel:#FFFFFF; --linha:#E6E1D7; --linha-forte:#D5CEC0;
+  --texto:#1F2433; --texto-2:#5B6072; --texto-3:#8A8E9C;
+  --ouro:#B98E4B; --ouro-claro:#F4EBDC;
+  --verde:#2F7D5B; --verde-claro:#E3F1EA; --vermelho:#B0413E; --vermelho-claro:#F7E4E3;
+  --ambar:#B9791F; --ambar-claro:#FBF0DC;
+  --sombra:0 1px 2px rgba(31,36,51,.05),0 4px 16px rgba(31,36,51,.05);
+  --raio:12px;
+  --serif:"Cormorant Garamond",Georgia,serif; --sans:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--creme);color:var(--texto);font-family:var(--sans);font-size:14px;-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}
+a{color:var(--marinho)}
+.tnum{font-variant-numeric:tabular-nums}
+
+/* ---------- layout */
+.app{display:grid;grid-template-columns:248px 1fr;min-height:100vh}
+aside{background:var(--marinho);color:#fff;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;padding:24px 16px}
+.marca{display:flex;align-items:center;gap:12px;padding:0 8px 24px;border-bottom:1px solid rgba(255,255,255,.12)}
+.marca img{width:56px;height:56px;border-radius:8px;box-shadow:0 0 0 1px rgba(255,255,255,.18)}
+.marca .nome{font-family:var(--serif);font-size:20px;font-weight:600;line-height:1.05;letter-spacing:.02em}
+.marca .sub{font-size:11px;opacity:.65;letter-spacing:.08em;text-transform:uppercase;margin-top:4px}
+nav{margin-top:20px;display:flex;flex-direction:column;gap:2px}
+nav .sec{font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;opacity:.5;padding:16px 12px 6px}
+nav button{all:unset;cursor:pointer;display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:8px;color:rgba(255,255,255,.78);font-weight:500}
+nav button svg{width:17px;height:17px;flex:none;opacity:.85}
+nav button:hover{background:rgba(255,255,255,.07);color:#fff}
+nav button.ativo{background:#fff;color:var(--marinho)}
+nav button:focus-visible{outline:2px solid var(--ouro);outline-offset:2px}
+aside .rodape{margin-top:auto;font-size:11px;opacity:.55;padding:0 8px;line-height:1.5}
+main{min-width:0;padding:28px 36px 56px}
+.topo{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:22px}
+.topo h1{font-family:var(--serif);font-size:34px;font-weight:600;margin:0;color:var(--marinho-escuro);letter-spacing:.01em}
+.topo p{margin:4px 0 0;color:var(--texto-2)}
+.selo{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--texto-2);background:var(--papel);border:1px solid var(--linha);border-radius:999px;padding:6px 12px}
+.selo i{width:7px;height:7px;border-radius:50%;background:var(--verde);display:inline-block}
+.selo.off i{background:var(--texto-3)}
+
+/* ---------- filtro de meses */
+.filtro{display:flex;align-items:center;gap:6px;flex-wrap:wrap;background:var(--papel);border:1px solid var(--linha);border-radius:10px;padding:6px}
+.filtro span{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--texto-3);padding:0 6px}
+.chip{border:1px solid transparent;background:transparent;border-radius:7px;padding:6px 11px;cursor:pointer;font-weight:500;color:var(--texto-2)}
+.chip:hover{background:var(--marinho-claro)}
+.chip.on{background:var(--marinho);color:#fff}
+.chip.todos{border-color:var(--linha)}
+
+/* ---------- cards */
+.grade{display:grid;gap:16px}
+.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}
+.card{background:var(--papel);border:1px solid var(--linha);border-radius:var(--raio);box-shadow:var(--sombra);padding:18px 20px;min-width:0}
+.card h3{margin:0 0 2px;font-size:15px;font-weight:600;color:var(--marinho-escuro)}
+.card .desc{margin:0 0 14px;color:var(--texto-3);font-size:12.5px}
+.kpi .rot{font-size:11.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--texto-3);font-weight:600}
+.kpi .val{font-size:26px;font-weight:600;margin:8px 0 6px;color:var(--texto);letter-spacing:-.01em}
+.kpi .val.neg{color:var(--vermelho)}
+.kpi .rodape{font-size:12px;color:var(--texto-2);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.var{font-weight:600;font-size:12px;padding:2px 7px;border-radius:999px}
+.var.bom{background:var(--verde-claro);color:var(--verde)} .var.ruim{background:var(--vermelho-claro);color:var(--vermelho)} .var.neutro{background:#EFEDE8;color:var(--texto-2)}
+.kpi.destaque{background:var(--marinho);border-color:var(--marinho);color:#fff}
+.kpi.destaque .rot,.kpi.destaque .rodape{color:rgba(255,255,255,.72)} .kpi.destaque .val{color:#fff}
+.g2{grid-template-columns:3fr 2fr} .g2b{grid-template-columns:1fr 1fr} .g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.graf{position:relative;height:280px}
+.mt{margin-top:16px}
+
+/* barras horizontais */
+.barras{display:flex;flex-direction:column;gap:10px}
+.barra .l{display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px}
+.barra .l b{font-weight:600}
+.barra .t{height:8px;background:#F0ECE4;border-radius:99px;overflow:hidden}
+.barra .t i{display:block;height:100%;background:var(--marinho);border-radius:99px}
+.barra.lucro .t i{background:var(--verde)} .barra.neg .t i{background:var(--vermelho)}
+
+/* ---------- tabelas */
+.barra-ferr{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.busca{flex:1;min-width:200px;max-width:340px;position:relative}
+.busca input{width:100%;padding:9px 12px 9px 34px;border:1px solid var(--linha-forte);border-radius:8px;background:var(--papel)}
+.busca svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);width:15px;color:var(--texto-3)}
+select{padding:9px 30px 9px 12px;border:1px solid var(--linha-forte);border-radius:8px;background:var(--papel) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%235B6072' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 11px center;appearance:none;cursor:pointer}
+input:focus,select:focus{outline:2px solid var(--marinho-medio);outline-offset:1px}
+.tab-wrap{overflow:auto;border:1px solid var(--linha);border-radius:10px;background:var(--papel);max-height:68vh}
+table{width:100%;border-collapse:collapse;font-size:13px}
+thead th{position:sticky;top:0;background:#FBFAF7;z-index:1;text-align:left;font-weight:600;color:var(--texto-2);font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;padding:10px 12px;border-bottom:1px solid var(--linha);white-space:nowrap;cursor:pointer;user-select:none}
+thead th.num,td.num{text-align:right}
+thead th .seta{opacity:.5;font-size:10px;margin-left:3px}
+tbody td{padding:9px 12px;border-bottom:1px solid #F1EEE7;white-space:nowrap}
+tbody tr:hover td{background:#FBF9F4}
+tbody tr.clic{cursor:pointer}
+td.quebra{white-space:normal;min-width:220px}
+td .sub{display:block;font-size:11.5px;color:var(--texto-3)}
+.tag{display:inline-block;font-size:11.5px;font-weight:600;padding:3px 8px;border-radius:999px;white-space:nowrap}
+.tag.ok{background:var(--verde-claro);color:var(--verde)} .tag.alerta{background:var(--ambar-claro);color:var(--ambar)}
+.tag.erro{background:var(--vermelho-claro);color:var(--vermelho)} .tag.info{background:var(--marinho-claro);color:var(--marinho)}
+.tag.neutro{background:#EFEDE8;color:var(--texto-2)}
+.neg{color:var(--vermelho)} .pos{color:var(--verde)}
+.paginacao{display:flex;justify-content:space-between;align-items:center;margin-top:10px;color:var(--texto-2);font-size:12.5px}
+.paginacao button{border:1px solid var(--linha-forte);background:var(--papel);border-radius:7px;padding:6px 11px;cursor:pointer}
+.paginacao button:disabled{opacity:.4;cursor:default}
+
+/* DRE */
+.dre td,.dre th{white-space:nowrap}
+.dre td:first-child,.dre th:first-child{position:sticky;left:0;background:inherit;z-index:2}
+.dre thead th:first-child{z-index:3;background:#FBFAF7}
+.dre tbody tr{background:var(--papel)}
+.dre tr.total td{font-weight:700;background:#F6F4EF;color:var(--marinho-escuro)}
+.dre tr.grupo td{font-weight:600}
+.dre tr.grupo td:first-child{cursor:pointer}
+.dre tr.conta td:first-child{padding-left:30px;color:var(--texto-2)}
+.dre tr.pct td{font-style:italic;color:var(--texto-2);font-size:12px}
+.dre tr.oculta{display:none}
+.dre td.periodo{background:var(--ouro-claro)!important;font-weight:600}
+.dre th.periodo{background:var(--ouro-claro)!important;color:var(--marinho-escuro)}
+.dre tr.sep td{height:10px;padding:0;background:var(--creme);border:0}
+.dre .mes-fora{opacity:.45}
+
+/* fichas */
+.ficha-top{display:grid;grid-template-columns:1fr auto;gap:16px;align-items:start}
+.ficha-top h2{font-family:var(--serif);font-size:30px;margin:0;color:var(--marinho-escuro);font-weight:600}
+.minis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:16px}
+.mini{background:var(--creme);border-radius:10px;padding:12px 14px}
+.mini .r{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--texto-3);font-weight:600}
+.mini .v{font-size:19px;font-weight:600;margin-top:4px}
+.btn{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--marinho);background:var(--marinho);color:#fff;border-radius:8px;padding:9px 14px;font-weight:600;cursor:pointer}
+.btn.sec{background:var(--papel);color:var(--marinho);border-color:var(--linha-forte)}
+.btn:disabled{opacity:.6;cursor:progress}
+.btn svg{width:16px;height:16px}
+.abas{display:flex;gap:4px;border-bottom:1px solid var(--linha);margin-bottom:16px}
+.abas button{all:unset;cursor:pointer;padding:10px 14px;font-weight:600;color:var(--texto-2);border-bottom:2px solid transparent;margin-bottom:-1px}
+.abas button.on{color:var(--marinho);border-color:var(--marinho)}
+.abas button .n{font-weight:500;color:var(--texto-3);margin-left:4px}
+
+.aviso{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:10px;background:var(--ambar-claro);color:#7A5214;font-size:13px}
+.aviso.ok{background:var(--verde-claro);color:#22573F}
+.aviso.erro{background:var(--vermelho-claro);color:#7E2D2B}
+code,pre{font-family:ui-monospace,"Cascadia Mono",Consolas,monospace;font-size:12.5px}
+pre{background:#1F2433;color:#E8E6E1;padding:14px 16px;border-radius:10px;overflow:auto;margin:8px 0 0;white-space:pre}
+.lista-def{display:grid;grid-template-columns:auto 1fr;gap:8px 18px;margin:0}
+.lista-def dt{color:var(--texto-3)} .lista-def dd{margin:0;font-weight:500;word-break:break-all}
+.vazio{padding:40px;text-align:center;color:var(--texto-3)}
+.drop{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:14px;padding:26px;border:1.5px dashed var(--linha-forte);border-radius:12px;background:#FBFAF7;color:var(--texto-2);cursor:pointer;transition:.15s}
+.drop svg{width:26px;height:26px;color:var(--marinho)}
+.drop:hover,.drop.sobre{border-color:var(--marinho);background:var(--marinho-claro)}
+#carregando{position:fixed;inset:0;display:grid;place-items:center;background:var(--creme);z-index:50;transition:opacity .3s}
+#carregando img{width:84px;border-radius:10px;animation:pulsa 1.4s ease-in-out infinite}
+@keyframes pulsa{50%{opacity:.55;transform:scale(.97)}}
+#carregando form{display:flex;flex-direction:column;align-items:center;gap:14px;width:min(340px,88vw);background:var(--papel);padding:34px 30px;border-radius:16px;box-shadow:var(--sombra)}
+#carregando form img{animation:none}
+#carregando form h1{font-family:var(--serif);font-weight:600;font-size:26px;color:var(--marinho);margin:0}
+#carregando form p{margin:0;font-size:12.5px;color:var(--texto-3);text-align:center;line-height:1.5}
+#carregando form input{width:100%;padding:11px 12px;border:1px solid var(--linha-forte);border-radius:9px;background:#FBFAF7}
+#carregando form button{width:100%;padding:11px;border:0;border-radius:9px;background:var(--marinho);color:#fff;font-weight:600;cursor:pointer}
+#carregando form button:disabled{opacity:.6;cursor:wait}
+#carregando form .erro{color:var(--vermelho);font-size:12.5px;min-height:16px}
+.toast{position:fixed;right:24px;bottom:24px;background:var(--marinho-escuro);color:#fff;padding:12px 16px;border-radius:10px;box-shadow:var(--sombra);max-width:420px;z-index:60;font-size:13px}
+.menu-mobile{display:none}
+
+@media (max-width:1200px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:1fr 1fr}}
+@media (max-width:980px){
+  .app{grid-template-columns:1fr}
+  aside{position:static;height:auto;padding:14px 16px}
+  .marca{padding-bottom:12px;border:0}
+  nav{flex-direction:row;overflow-x:auto;margin-top:6px;gap:4px}
+  nav .sec,aside .rodape{display:none}
+  nav button{white-space:nowrap}
+  main{padding:20px 16px 40px}
+  .g2,.g2b,.g3{grid-template-columns:1fr}
+  .minis{grid-template-columns:1fr 1fr}
+  .ficha-top{grid-template-columns:1fr}
+}
+@media (max-width:520px){.kpis{grid-template-columns:1fr}.topo h1{font-size:28px}}
+@media print{
+  aside,.filtro,.barra-ferr,.no-print{display:none!important}
+  .app{display:block} main{padding:0} .card{box-shadow:none;break-inside:avoid}
+  .tab-wrap{max-height:none;overflow:visible;border:0}
+  body{background:#fff}
+}
+</style>
+</head>
+<body>
+<div id="carregando"><img src="assets/logo.png" alt="Rio Viennoiserie"></div>
+<div class="app">
+  <aside>
+    <div class="marca">
+      <img src="assets/logo.png" alt="Rio Viennoiserie">
+      <div><div class="nome">Rio<br>Viennoiserie</div><div class="sub">Gestão e custos</div></div>
+    </div>
+    <nav id="nav">
+      <div class="sec">Resultado</div>
+      <button data-pag="financeiro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 20h18M6 16V9m5 7V5m5 11v-4m5 4V8"/></svg>Visão financeira</button>
+      <button data-pag="dre"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5h16M4 10h16M4 15h10M4 20h7"/></svg>DRE gerencial</button>
+      <div class="sec">Produtos</div>
+      <button data-pag="precos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>Produtos e preços</button>
+      <button data-pag="fichas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 12h7M9 16h7"/></svg>Fichas técnicas</button>
+      <button data-pag="itens"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>Itens e estoque</button>
+      <div class="sec">Dados</div>
+      <button data-pag="lancamentos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4m8-4v4"/></svg>Lançamentos</button>
+      <button data-pag="integracao"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3"/><path d="M18 3v4h-4M6 21v-4h4"/></svg>Integração</button>
+    </nav>
+    <div class="rodape">Modelo DFA · Dashboards For All<br><span id="calc-em"></span></div>
+  </aside>
+  <main id="main"></main>
+</div>
+
+<script>
+"use strict";
+/* ======================================================= utilidades */
+const $ = (s, el = document) => el.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fBRL = new Intl.NumberFormat("pt-BR", {style:"currency", currency:"BRL"});
+const fBRL0 = new Intl.NumberFormat("pt-BR", {style:"currency", currency:"BRL", maximumFractionDigits:0});
+const fNum = new Intl.NumberFormat("pt-BR", {maximumFractionDigits:3});
+const fPct = new Intl.NumberFormat("pt-BR", {style:"percent", minimumFractionDigits:1, maximumFractionDigits:1});
+const brl = v => v == null || v === "" ? "–" : fBRL.format(v);
+const brl0 = v => v == null || v === "" ? "–" : fBRL0.format(v);
+const num = v => v == null || v === "" ? "–" : fNum.format(v);
+const pct = v => v == null || v === "" || !isFinite(v) ? "–" : fPct.format(v);
+const MESES = ["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
+const MESES_L = ["janeiro","fevereiro","março","abril","maio","junho","julho","agosto","setembro","outubro","novembro","dezembro"];
+const rotMes = m => m ? `${MESES[+m.slice(5,7)-1]}/${m.slice(2,4)}` : "–";
+const data = d => d ? `${d.slice(8,10)}/${d.slice(5,7)}/${d.slice(0,4)}` : "–";
+const sum = (arr, f) => arr.reduce((s, x) => s + (Number(f(x)) || 0), 0);
+
+let M = null;              // modelo calculado vindo da API
+let sel = new Set();       // meses selecionados
+let pagina = "financeiro";
+const graficos = [];
+
+function toast(msg, ms = 4200){
+  const t = document.createElement("div"); t.className = "toast"; t.textContent = msg;
+  document.body.appendChild(t); setTimeout(() => t.remove(), ms);
+}
+
+/* Versão publicada no site (estática): o modelo vem de dados.json, criptografado
+   com AES-256-GCM e chave derivada da senha por PBKDF2-SHA256. A senha não sai
+   do navegador e fica guardada só nesta aba (sessionStorage). */
+const ESTATICO = window.RV_ESTATICO || null;
+const b64d = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function abrirDados(env, senha){
+  const te = new TextEncoder();
+  const base = await crypto.subtle.importKey("raw", te.encode(senha), "PBKDF2", false, ["deriveKey"]);
+  const chave = await crypto.subtle.deriveKey({name:"PBKDF2", salt:b64d(env.salt), iterations:env.iter, hash:"SHA-256"},
+    base, {name:"AES-GCM", length:256}, false, ["decrypt"]);
+  const bruto = await crypto.subtle.decrypt({name:"AES-GCM", iv:b64d(env.iv)}, chave, b64d(env.data));
+  const txt = await new Response(new Blob([bruto]).stream().pipeThrough(new DecompressionStream("gzip"))).text();
+  return JSON.parse(txt);
+}
+let envelope = null;
+async function carregarEstatico(){
+  if(!envelope){
+    const r = await fetch(ESTATICO.arquivo, {cache:"no-store"});
+    if(!r.ok) throw new Error("Falha ao carregar os dados (" + r.status + ")");
+    envelope = await r.json();
+  }
+  const salva = sessionStorage.getItem("rv-senha");
+  if(salva){ try { return await abrirDados(envelope, salva); } catch(e){ sessionStorage.removeItem("rv-senha"); } }
+  const c = $("#carregando");
+  c.innerHTML = `<form id="f-senha" autocomplete="on"><img src="assets/logo.png" alt="Rio Viennoiserie" style="width:72px;border-radius:10px">
+    <h1>Rio Viennoiserie</h1><p>Painel de gestão e custos.<br>Acesso restrito: digite a senha.</p>
+    <input type="text" name="username" value="rio-viennoiserie" autocomplete="username" hidden>
+    <input id="i-senha" type="password" autocomplete="current-password" placeholder="Senha" required autofocus>
+    <div class="erro" id="e-senha"></div><button>Entrar</button>
+    <p>Dados criptografados · Modelo DFA · Dashboards For All</p></form>`;
+  $("#i-senha").focus();
+  return new Promise(ok => {
+    $("#f-senha").addEventListener("submit", async ev => {
+      ev.preventDefault();
+      const b = ev.target.querySelector("button"), senha = $("#i-senha").value;
+      b.disabled = true; b.textContent = "Abrindo…"; $("#e-senha").textContent = "";
+      try { const m = await abrirDados(envelope, senha); sessionStorage.setItem("rv-senha", senha); ok(m); }
+      catch(e){ $("#e-senha").textContent = "Senha incorreta."; b.disabled = false; b.textContent = "Entrar"; $("#i-senha").select(); }
+    });
+  });
+}
+
+async function carregar(){
+  if(ESTATICO){
+    M = await carregarEstatico();
+    if(!sel.size || [...sel].some(m => !M.meses.includes(m))) sel = new Set(M.meses);
+    $("#calc-em").textContent = "Dados de " + new Date(M.gerado_em).toLocaleString("pt-BR", {dateStyle:"short", timeStyle:"short"});
+    return;
+  }
+  const r = await fetch("api/modelo", {cache:"no-store"});
+  if(!r.ok) throw new Error("Falha ao carregar o modelo (" + r.status + ")");
+  M = await r.json();
+  if(!sel.size || [...sel].some(m => !M.meses.includes(m))) sel = new Set(M.meses);
+  $("#calc-em").textContent = "Calculado em " + new Date(M.gerado_em).toLocaleString("pt-BR", {dateStyle:"short", timeStyle:"short"});
+}
+
+/* ======================================================= período */
+const mesesSel = () => M.meses.filter(m => sel.has(m));
+function descPeriodo(ms = mesesSel()){
+  if(!ms.length) return "nenhum mês";
+  if(ms.length === 1){ const m = ms[0]; return `${MESES_L[+m.slice(5,7)-1]} de ${m.slice(0,4)}`; }
+  const a = ms[0], b = ms[ms.length-1];
+  return `${MESES_L[+a.slice(5,7)-1]}${a.slice(0,4)!==b.slice(0,4)?" de "+a.slice(0,4):""} a ${MESES_L[+b.slice(5,7)-1]} de ${b.slice(0,4)}`;
+}
+function totais(ms){
+  const t = {};
+  const chaves = Object.keys(M.dre[M.meses[0]] || {});
+  for(const k of chaves) t[k] = sum(ms, m => M.dre[m]?.[k]);
+  const r = t.receita || 0;
+  t.margem_bruta = r ? t.lucro_bruto / r : 0;
+  t.margem_operacional = r ? t.resultado_operacional / r : 0;
+  t.margem_liquida = r ? t.lucro_liquido / r : 0;
+  const mc = r ? t.margem_contribuicao / r : 0;
+  t.ponto_equilibrio = mc ? t.despesas_fixas / mc : 0;
+  t.cmv_real_pct = r ? t.cmv / r : 0;
+  t.cmv_teorico_pct = r ? t.cmv_teorico / r : 0;
+  return t;
+}
+function periodoAnterior(ms){
+  if(!ms.length) return [];
+  const i = M.meses.indexOf(ms[0]);
+  const n = ms.length;
+  return i - n >= 0 ? M.meses.slice(i - n, i) : [];
+}
+
+function filtroMeses(){
+  const chips = M.meses.map(m => `<button class="chip ${sel.has(m)?"on":""}" data-mes="${m}" title="Ctrl+clique para escolher vários">${rotMes(m)}</button>`).join("");
+  return `<div class="filtro" role="group" aria-label="Filtro de meses"><span>Meses</span>${chips}<button class="chip todos" data-mes="*">Todos</button></div>`;
+}
+function ligarFiltro(){
+  document.querySelectorAll(".filtro .chip").forEach(b => b.addEventListener("click", ev => {
+    const m = b.dataset.mes;
+    if(m === "*") sel = new Set(M.meses);
+    else if(ev.ctrlKey || ev.metaKey || ev.shiftKey){ sel.has(m) ? sel.delete(m) : sel.add(m); if(!sel.size) sel.add(m); }
+    else if(sel.size === 1 && sel.has(m)) sel = new Set(M.meses);
+    else sel = new Set([m]);
+    render();
+  }));
+}
+
+/* ======================================================= navegação */
+const PAGINAS = {financeiro: pgFinanceiro, dre: pgDre, precos: pgPrecos, fichas: pgFichas, itens: pgItens, lancamentos: pgLancamentos, integracao: pgIntegracao};
+function irPara(p, extra){
+  pagina = PAGINAS[p] ? p : "financeiro";
+  if(extra) estado[pagina] = Object.assign(estado[pagina] || {}, extra);
+  history.replaceState(null, "", "#" + pagina);
+  render(); window.scrollTo({top:0});
+}
+document.getElementById("nav").addEventListener("click", e => { const b = e.target.closest("button[data-pag]"); if(b) irPara(b.dataset.pag); });
+const estado = {};
+
+function render(){
+  graficos.splice(0).forEach(g => g.destroy());
+  document.querySelectorAll("#nav button").forEach(b => b.classList.toggle("ativo", b.dataset.pag === pagina));
+  $("#main").innerHTML = "";
+  PAGINAS[pagina]($("#main"));
+}
+
+function topo(titulo, sub, direita = ""){
+  return `<div class="topo"><div><h1>${titulo}</h1><p>${sub}</p></div>${direita}</div>`;
+}
+
+/* ======================================================= tabela genérica */
+function tabela(el, cfg){
+  // cfg: {colunas:[{k,t,fmt,num,cls,sub}], linhas, porPagina, ordem:{k,dir}, onClick, vazio}
+  const st = cfg.st || {pag:0, ordem: cfg.ordem || null};
+  const desenhar = () => {
+    let linhas = cfg.linhas.slice();
+    if(st.ordem){
+      const {k, dir} = st.ordem;
+      linhas.sort((a, b) => {
+        const x = a[k], y = b[k];
+        if(x == null && y == null) return 0; if(x == null) return 1; if(y == null) return -1;
+        return (typeof x === "number" && typeof y === "number" ? x - y : String(x).localeCompare(String(y), "pt-BR")) * dir;
+      });
+    }
+    const pp = cfg.porPagina || 100, tot = linhas.length, npag = Math.max(1, Math.ceil(tot / pp));
+    st.pag = Math.min(st.pag, npag - 1);
+    const vis = linhas.slice(st.pag * pp, st.pag * pp + pp);
+    const th = cfg.colunas.map(c => `<th class="${c.num?"num":""}" data-k="${c.k}">${c.t}${st.ordem?.k===c.k?`<span class="seta">${st.ordem.dir>0?"▲":"▼"}</span>`:""}</th>`).join("");
+    const tb = vis.map((r, i) => `<tr class="${cfg.onClick?"clic":""}" data-i="${st.pag*pp+i}">${cfg.colunas.map(c => {
+      const v = c.fmt ? c.fmt(r[c.k], r) : esc(r[c.k] ?? "–");
+      const cls = [c.num?"num tnum":"", typeof c.cls === "function" ? c.cls(r[c.k], r) : (c.cls||"")].join(" ");
+      return `<td class="${cls}">${v}${c.sub?`<span class="sub">${c.sub(r)}</span>`:""}</td>`;}).join("")}</tr>`).join("");
+    el.innerHTML = `<div class="tab-wrap"><table><thead><tr>${th}</tr></thead><tbody>${tb || `<tr><td colspan="${cfg.colunas.length}" class="vazio">${cfg.vazio||"Nada encontrado com esses filtros."}</td></tr>`}</tbody>${cfg.rodape?`<tfoot>${cfg.rodape(linhas)}</tfoot>`:""}</table></div>
+      <div class="paginacao"><span>${tot.toLocaleString("pt-BR")} registro(s)${npag>1?` · página ${st.pag+1} de ${npag}`:""}</span>
+      ${npag>1?`<span><button data-p="-1" ${st.pag===0?"disabled":""}>‹ Anterior</button> <button data-p="1" ${st.pag>=npag-1?"disabled":""}>Próxima ›</button></span>`:""}</div>`;
+    el.querySelectorAll("th").forEach(h => h.addEventListener("click", () => {
+      const k = h.dataset.k; st.ordem = st.ordem?.k === k ? {k, dir: -st.ordem.dir} : {k, dir: cfg.colunas.find(c=>c.k===k).num ? -1 : 1}; desenhar();
+    }));
+    el.querySelectorAll(".paginacao button").forEach(b => b.addEventListener("click", () => { st.pag += +b.dataset.p; desenhar(); }));
+    if(cfg.onClick){ const ord = linhas; el.querySelectorAll("tbody tr.clic").forEach(tr => tr.addEventListener("click", () => cfg.onClick(ord[+tr.dataset.i]))); }
+  };
+  desenhar();
+}
+const tag = (txt, tipo) => `<span class="tag ${tipo}">${esc(txt)}</span>`;
+function tagConf(t){
+  if(!t) return "–";
+  if(t === "OK" || t.startsWith("OK")) return tag(t.length > 30 ? "OK" : t, "ok");
+  if(t.startsWith("Falta") || t.startsWith("Conta") || t.startsWith("Produto")) return tag(t, "erro");
+  return tag(t, "alerta");
+}
+const busca = (id, ph, val = "") => `<label class="busca"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="${id}" type="search" placeholder="${ph}" value="${esc(val)}" aria-label="${ph}"></label>`;
+const opcoes = (id, rot, lista, val) => `<select id="${id}" aria-label="${rot}"><option value="">${rot}</option>${lista.map(o => `<option ${o===val?"selected":""}>${esc(o)}</option>`).join("")}</select>`;
+const norm = s => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+
+/* ======================================================= Chart.js padrão */
+if(window.Chart){
+  Chart.defaults.font.family = getComputedStyle(document.documentElement).getPropertyValue("--sans");
+  Chart.defaults.font.size = 12; Chart.defaults.color = "#5B6072";
+  Chart.defaults.plugins.legend.labels.usePointStyle = true; Chart.defaults.plugins.legend.labels.boxWidth = 8;
+  Chart.defaults.plugins.tooltip.backgroundColor = "#2B3453"; Chart.defaults.plugins.tooltip.padding = 10;
+}
+const CORES = {marinho:"#3A466C", marinhoMedio:"#8C96BC", ouro:"#B98E4B", verde:"#2F7D5B", vermelho:"#B0413E", cinza:"#D9D4C9"};
+function grafico(canvas, cfg){ if(!window.Chart){ canvas.parentElement.innerHTML = `<div class="vazio">Gráfico indisponível sem internet.</div>`; return; } graficos.push(new Chart(canvas, cfg)); }
+const eixoBRL = {ticks:{callback: v => "R$ " + (Math.abs(v) >= 1000 ? (v/1000).toLocaleString("pt-BR") + " mil" : v)}, grid:{color:"#EFEBE3"}, border:{display:false}};
+
+/* ======================================================= Visão financeira */
+function pgFinanceiro(el){
+  const ms = mesesSel(), t = totais(ms), ant = periodoAnterior(ms), ta = ant.length ? totais(ant) : null;
+  const variacao = (k, bomSobe = true, ehPct = false) => {
+    if(!ta || !ta[k]) return `<span class="var neutro">sem período anterior</span>`;
+    const d = ehPct ? t[k] - ta[k] : (t[k] - ta[k]) / Math.abs(ta[k]);
+    const bom = (d >= 0) === bomSobe;
+    const txt = ehPct ? `${d>=0?"+":""}${(d*100).toLocaleString("pt-BR",{maximumFractionDigits:1})} p.p.` : `${d>=0?"+":""}${fPct.format(d)}`;
+    return `<span class="var ${Math.abs(d) < 0.001 ? "neutro" : bom ? "bom" : "ruim"}">${txt}</span> <span>vs. ${rotMes(ant[0])}${ant.length>1?"–"+rotMes(ant[ant.length-1]):""}</span>`;
+  };
+  const kpi = (rot, val, rod, cls = "") => `<div class="card kpi ${cls}"><div class="rot">${rot}</div><div class="val tnum ${typeof val==="string"&&val.startsWith("-")?"neg":""}">${val}</div><div class="rodape">${rod}</div></div>`;
+  const melhor = M.meses.reduce((a, m) => (M.dre[m].receita > (M.dre[a]?.receita ?? -1) ? m : a), M.meses[0]);
+
+  el.innerHTML = topo("Visão financeira", `Resultado de ${descPeriodo(ms)} · comparação com o período anterior equivalente`, filtroMeses()) + `
+  <div class="grade kpis">
+    ${kpi("Faturamento", brl0(t.receita), variacao("receita"), "destaque")}
+    ${kpi("Lucro líquido", brl0(t.lucro_liquido), `<b>${pct(t.margem_liquida)}</b> da receita · ${variacao("lucro_liquido")}`)}
+    ${kpi("Margem bruta", pct(t.margem_bruta), variacao("margem_bruta", true, true))}
+    ${kpi("Despesas fixas", brl0(t.despesas_fixas), `${pct(t.receita ? t.despesas_fixas/t.receita : 0)} da receita · ${variacao("despesas_fixas", false)}`)}
+    ${kpi("Ponto de equilíbrio", brl0(t.ponto_equilibrio), t.receita >= t.ponto_equilibrio ? `<span class="var bom">faturamento ${pct(t.receita/t.ponto_equilibrio-1)} acima</span>` : `<span class="var ruim">faltaram ${brl0(t.ponto_equilibrio - t.receita)}</span>`)}
+    ${kpi("CMV real", pct(t.cmv_real_pct), `teórico pelas fichas: <b>${pct(t.cmv_teorico_pct)}</b>`)}
+    ${kpi("Perdas e sobras", brl0(t.perdas_sobras), `diferença entre CMV real e teórico`)}
+    ${kpi("Após retiradas", brl0(t.apos_retiradas), `retiradas dos sócios: ${brl0(t["Retirada dos sócios"])}`)}
+  </div>
+  <div class="grade g2 mt">
+    <div class="card"><h3>Faturamento × ponto de equilíbrio</h3><p class="desc">R$ por mês · barra acima da linha = o mês pagou as despesas fixas · melhor mês: ${rotMes(melhor)} (${brl0(M.dre[melhor]?.receita)})</p><div class="graf"><canvas id="g-fat"></canvas></div></div>
+    <div class="card"><h3>Para onde vai cada R$ 100 faturados</h3><p class="desc">${descPeriodo(ms)}, do maior para o menor</p><div id="composicao" class="barras"></div></div>
+  </div>
+  <div class="grade g2b mt">
+    <div class="card"><h3>CMV teórico × CMV real</h3><p class="desc">% da receita · teórico = custo das fichas × vendas · real = compras do mês</p><div class="graf"><canvas id="g-cmv"></canvas></div></div>
+    <div class="card"><h3>Lucro líquido e margem por mês</h3><p class="desc">Lucro em R$ e margem líquida (%)</p><div class="graf"><canvas id="g-lucro"></canvas></div></div>
+  </div>
+  <div class="grade g2b mt">
+    <div class="card"><h3>Maiores despesas fixas</h3><p class="desc">Pessoal, ocupação, administrativas, comerciais, manutenção e financeiras</p><div id="top-fixas"></div></div>
+    <div class="card"><h3>Resultado por setor</h3><p class="desc">Pelas fichas técnicas, ${descPeriodo(ms)}</p><div id="setores"></div></div>
+  </div>`;
+  ligarFiltro();
+
+  // composição
+  const comp = [
+    ["Pessoal", t.pessoal], ["CMV real (compras)", t.cmv], ["Impostos e taxas", t.deducoes], ["Ocupação", t.ocupacao],
+    ["Administrativas", t.administrativas], ["Manutenção", t.manutencao], ["Comerciais", t.comerciais], ["Financeiras", t.financeiras],
+    ["Lucro líquido", t.lucro_liquido]
+  ].sort((a, b) => b[1] - a[1]);
+  const maxc = Math.max(...comp.map(c => Math.abs(c[1])));
+  $("#composicao").innerHTML = comp.map(([r, v]) => { const p = t.receita ? v / t.receita * 100 : 0;
+    return `<div class="barra ${r==="Lucro líquido"?(v<0?"neg":"lucro"):""}"><div class="l"><span>${r}</span><b class="tnum">R$ ${p.toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2})}</b></div><div class="t"><i style="width:${maxc?Math.abs(v)/maxc*100:0}%"></i></div></div>`; }).join("");
+
+  const lab = M.meses.map(rotMes);
+  const alfa = m => sel.has(m) ? 1 : .35;
+  grafico($("#g-fat"), {type:"bar", data:{labels:lab, datasets:[
+    {type:"line", label:"Ponto de equilíbrio", data:M.meses.map(m => M.dre[m].ponto_equilibrio), borderColor:CORES.ouro, backgroundColor:CORES.ouro, borderWidth:2, pointRadius:4, tension:.25, order:0},
+    {label:"Faturamento", data:M.meses.map(m => M.dre[m].receita), backgroundColor:M.meses.map(m => `rgba(58,70,108,${alfa(m)})`), borderRadius:6, maxBarThickness:46, order:1}
+  ]}, options:{maintainAspectRatio:false, plugins:{tooltip:{callbacks:{label:c => `${c.dataset.label}: ${brl0(c.parsed.y)}`}}}, scales:{y:eixoBRL, x:{grid:{display:false}}}}});
+  grafico($("#g-cmv"), {type:"bar", data:{labels:lab, datasets:[
+    {label:"Teórico (fichas)", data:M.meses.map(m => M.dre[m].receita ? M.dre[m].cmv_teorico / M.dre[m].receita : 0), backgroundColor:CORES.marinhoMedio, borderRadius:5, maxBarThickness:30},
+    {label:"Real (compras)", data:M.meses.map(m => M.dre[m].receita ? M.dre[m].cmv / M.dre[m].receita : 0), backgroundColor:CORES.marinho, borderRadius:5, maxBarThickness:30}
+  ]}, options:{maintainAspectRatio:false, plugins:{tooltip:{callbacks:{label:c => `${c.dataset.label}: ${pct(c.parsed.y)}`}}}, scales:{y:{ticks:{callback:v => pct(v)}, grid:{color:"#EFEBE3"}, border:{display:false}}, x:{grid:{display:false}}}}});
+  grafico($("#g-lucro"), {type:"bar", data:{labels:lab, datasets:[
+    {label:"Lucro líquido", data:M.meses.map(m => M.dre[m].lucro_liquido), backgroundColor:M.meses.map(m => M.dre[m].lucro_liquido < 0 ? CORES.vermelho : CORES.verde), borderRadius:6, maxBarThickness:46, yAxisID:"y"},
+    {type:"line", label:"Margem líquida", data:M.meses.map(m => M.dre[m].margem_liquida), borderColor:CORES.marinho, backgroundColor:CORES.marinho, pointRadius:4, tension:.25, yAxisID:"y2"}
+  ]}, options:{maintainAspectRatio:false, plugins:{tooltip:{callbacks:{label:c => c.dataset.yAxisID==="y2" ? `Margem: ${pct(c.parsed.y)}` : `Lucro: ${brl0(c.parsed.y)}`}}},
+    scales:{y:eixoBRL, y2:{position:"right", ticks:{callback:v => pct(v)}, grid:{display:false}, border:{display:false}}, x:{grid:{display:false}}}}});
+
+  // top despesas fixas
+  const contasFixas = ["pessoal","ocupacao","administrativas","comerciais","manutencao","financeiras"].flatMap(g => M.grupos_dre[g]);
+  const top = contasFixas.map(c => ({conta:c, valor:t[c], ant: ta ? ta[c] : null})).filter(x => x.valor).sort((a,b) => b.valor - a.valor).slice(0, 8);
+  tabela($("#top-fixas"), {linhas: top, porPagina: 20, colunas:[
+    {k:"conta", t:"Conta", sub:r => pct(r.valor / t.despesas_fixas) + " das fixas"}, {k:"valor", t:"Período", num:1, fmt:brl0},
+    {k:"ant", t:"Variação", num:1, fmt:(v, r) => r.ant ? `<span class="${r.valor>r.ant?"neg":"pos"}">${r.valor>=r.ant?"+":""}${pct(r.valor/r.ant-1)}</span>` : "–"}
+  ]});
+  const setores = Object.entries(M.por_setor).map(([s, porMes]) => {
+    const f = sum(ms, m => porMes[m]?.faturamento), c = sum(ms, m => porMes[m]?.cmv_teorico);
+    return {setor:s, fat:f, cmv:c, margem:f - c, mpct: f ? (f - c) / f : null, part: t.receita ? f / t.receita : 0};
+  }).filter(x => x.fat).sort((a, b) => b.fat - a.fat);
+  tabela($("#setores"), {linhas: setores, porPagina: 20, colunas:[
+    {k:"setor", t:"Setor"}, {k:"fat", t:"Faturamento", num:1, fmt:brl0}, {k:"part", t:"% fat.", num:1, fmt:pct},
+    {k:"mpct", t:"Margem bruta", num:1, fmt:v => pct(v)}
+  ]});
+}
+
+/* ======================================================= DRE */
+function pgDre(el){
+  const ms = mesesSel(), t = totais(ms), ant = periodoAnterior(ms), ta = ant.length ? totais(ant) : null;
+  const pctLinhas = {margem_bruta:1, margem_operacional:1, margem_liquida:1};
+  const cab = M.meses.map(m => `<th class="num ${sel.has(m)?"":"mes-fora"}">${rotMes(m)}</th>`).join("");
+  let grupoAtual = null;
+  const st = estado.dre || (estado.dre = {fechados: new Set()});
+  const linhas = M.linhas_dre.map(l => {
+    if(l.tipo === "grupo") grupoAtual = l.codigo; else if(l.tipo !== "conta") grupoAtual = null;
+    const ehPct = l.tipo === "pct";
+    const f = v => ehPct ? pct(v) : brl(v);
+    const vals = M.meses.map(m => `<td class="num tnum ${sel.has(m)?"":"mes-fora"} ${!ehPct && M.dre[m][l.codigo] < 0 ? "neg":""}">${f(M.dre[m][l.codigo])}</td>`).join("");
+    const pv = t[l.codigo], av = ta ? ta[l.codigo] : null;
+    const varr = ehPct || av == null || !av ? "–" : pct((pv - av) / Math.abs(av));
+    const cls = l.tipo + (l.tipo === "conta" && st.fechados.has(grupoAtual) ? " oculta" : "");
+    const icone = l.tipo === "grupo" ? (st.fechados.has(l.codigo) ? "▸ " : "▾ ") : "";
+    return `<tr class="${cls}" data-g="${l.tipo==="grupo"?l.codigo:""}"><td>${icone}${esc(l.rotulo)}</td>${vals}
+      <td class="num tnum periodo ${!ehPct && pv < 0 ? "neg":""}">${f(pv)}</td>
+      <td class="num tnum">${ehPct ? "" : pct(t.receita ? pv / t.receita : 0)}</td>
+      <td class="num tnum">${ta ? (ehPct ? pct(av) : brl(av)) : "–"}</td><td class="num tnum">${varr}</td></tr>`;
+  }).join("");
+  const extras = [
+    ["CMV teórico (fichas × vendas)", "cmv_teorico"], ["CMV real (compras)", "cmv"], ["Diferença: perdas, sobras ou receitas fora da ficha", "perdas_sobras"],
+    ["Despesas fixas", "despesas_fixas"], ["Margem de contribuição", "margem_contribuicao"], ["Ponto de equilíbrio (faturamento mínimo)", "ponto_equilibrio"],
+  ].map(([r, k]) => `<tr class="${k==="ponto_equilibrio"?"total":""}"><td>${r}</td>${M.meses.map(m => `<td class="num tnum ${sel.has(m)?"":"mes-fora"}">${brl(M.dre[m][k])}</td>`).join("")}<td class="num tnum periodo">${brl(t[k])}</td><td class="num tnum">${pct(t.receita ? t[k]/t.receita : 0)}</td><td class="num tnum">${ta?brl(ta[k]):"–"}</td><td></td></tr>`).join("");
+  const dif = M.meses.map(m => M.dre[m].total_lancado - M.dre[m].total_classificado);
+  const bate = dif.every(d => Math.abs(d) < 0.01);
+  const p = M.pendencias;
+  el.innerHTML = topo("DRE gerencial", `Resultado mês a mês · coluna Período = soma de ${descPeriodo(ms)} · Anterior = mesmo nº de meses logo antes`,
+    `<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">${filtroMeses()}<button class="btn sec no-print" onclick="window.print()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9V3h12v6M6 18H4v-6h16v6h-2M8 14h8v7H8z"/></svg>Imprimir</button></div>`) + `
+  <div class="tab-wrap" style="max-height:none"><table class="dre"><thead><tr><th>R$</th>${cab}<th class="num periodo">Período</th><th class="num">% receita</th><th class="num">Anterior</th><th class="num">Variação</th></tr></thead>
+  <tbody>${linhas}<tr class="sep"><td colspan="${M.meses.length+5}"></td></tr>${extras}</tbody></table></div>
+  <div class="grade g2b mt">
+    <div class="aviso ${bate?"ok":"erro"}">${bate ? "✓ Tudo batendo: todas as despesas, compras e a folha estão classificadas na DRE." : "Atenção: há lançamentos fora da DRE. Veja a coluna Conferência em Lançamentos."}</div>
+    <div class="aviso ${p.despesas+p.compras+p.folha+p.meses_sem_folha.length ? "" : "ok"}">Despesas com pendência: <b>&nbsp;${p.despesas}&nbsp;</b> · compras: <b>&nbsp;${p.compras}&nbsp;</b> · folha: <b>&nbsp;${p.folha}&nbsp;</b> · meses sem folha: <b>&nbsp;${p.meses_sem_folha.length}</b></div>
+  </div>`;
+  ligarFiltro();
+  el.querySelectorAll("tr.grupo td:first-child").forEach(td => td.addEventListener("click", () => {
+    const g = td.parentElement.dataset.g; st.fechados.has(g) ? st.fechados.delete(g) : st.fechados.add(g); render();
+  }));
+}
+
+/* ======================================================= Produtos e preços */
+function pgPrecos(el){
+  const st = estado.precos || (estado.precos = {q:"", setor:"", sit:"", origem:"", tab:{pag:0, ordem:{k:"faturamento", dir:-1}}});
+  const ms = mesesSel();
+  const vendasP = {};
+  for(const v of M.vendas) if(sel.has(v.mes)){ const x = vendasP[v.produto] || (vendasP[v.produto] = {q:0, f:0}); x.q += v.quantidade || 0; x.f += v.faturamento; }
+  const base = M.produtos.map(p => ({...p, qtd: vendasP[p.nome]?.q || 0, faturamento: vendasP[p.nome]?.f || 0}));
+  const cont = s => base.filter(p => p.situacao_preco === s).length;
+  const par = M.parametros;
+  el.innerHTML = topo("Produtos e preços", `Custo pela ficha técnica, margem atual e preço sugerido · impostos ${pct(par.impostos_vendas)} · cartão e apps ${pct(par.taxas_cartao_apps)} · margem desejada ${pct(par.margem_desejada)}`, filtroMeses()) + `
+  <div class="grade kpis">
+    <div class="card kpi"><div class="rot">Produtos cadastrados</div><div class="val tnum">${base.length}</div><div class="rodape">${base.filter(p=>p.origem_custo==="Ficha técnica").length} com ficha técnica</div></div>
+    <div class="card kpi"><div class="rot">Abaixo do sugerido</div><div class="val tnum" style="color:var(--vermelho)">${cont("Abaixo do sugerido")}</div><div class="rodape">preço atual menor que o sugerido</div></div>
+    <div class="card kpi"><div class="rot">Dentro do alvo</div><div class="val tnum">${cont("Dentro do alvo")}</div><div class="rodape">tolerância de ± ${pct(par.tolerancia_preco)}</div></div>
+    <div class="card kpi"><div class="rot">Acima do sugerido</div><div class="val tnum" style="color:var(--verde)">${cont("Acima do sugerido")}</div><div class="rodape">preço sugerido = custo ÷ ${pct(1-par.impostos_vendas-par.taxas_cartao_apps-par.margem_desejada)}</div></div>
+  </div>
+  <div class="card mt">
+    <div class="barra-ferr">${busca("f-q", "Buscar produto…", st.q)}${opcoes("f-setor", "Todos os setores", M.setores, st.setor)}
+      ${opcoes("f-sit", "Todas as situações", ["Abaixo do sugerido","Dentro do alvo","Acima do sugerido","Sem preço"], st.sit)}
+      ${opcoes("f-origem", "Toda origem de custo", ["Ficha técnica","Sistema (provisório)","Sem custo"], st.origem)}</div>
+    <div id="t-precos"></div>
+  </div>`;
+  ligarFiltro();
+  const desenhar = () => {
+    const q = norm(st.q);
+    const linhas = base.filter(p => (!q || norm(p.nome).includes(q)) && (!st.setor || p.setor === st.setor) && (!st.sit || p.situacao_preco === st.sit) && (!st.origem || p.origem_custo === st.origem));
+    tabela($("#t-precos"), {linhas, st: st.tab, porPagina: 50, onClick: p => p.origem_custo === "Ficha técnica" ? irPara("fichas", {tipo:"produto", nome:p.nome}) : toast("Este produto ainda não tem ficha técnica: o custo vem do sistema."),
+      colunas:[
+        {k:"nome", t:"Produto", sub:r => esc(r.setor || "sem setor") + " · " + esc(r.unidade_venda || "")},
+        {k:"custo_unitario", t:"Custo", num:1, fmt:brl, sub:r => r.origem_custo === "Ficha técnica" ? "ficha" : r.origem_custo === "Sem custo" ? "sem custo" : "sistema"},
+        {k:"preco_venda", t:"Preço atual", num:1, fmt:brl},
+        {k:"cmv", t:"CMV", num:1, fmt:pct, cls:v => v > .35 ? "neg" : ""},
+        {k:"margem_pct", t:"Margem", num:1, fmt:pct, cls:v => v < 0 ? "neg" : ""},
+        {k:"preco_sugerido", t:"Sugerido", num:1, fmt:brl},
+        {k:"diferenca", t:"Diferença", num:1, fmt:v => v == null ? "–" : `<span class="${v<0?"neg":"pos"}">${brl(v)}</span>`},
+        {k:"situacao_preco", t:"Situação", fmt:v => tag(v, v==="Abaixo do sugerido"?"erro":v==="Dentro do alvo"?"info":v==="Acima do sugerido"?"ok":"neutro")},
+        {k:"qtd", t:"Vendido", num:1, fmt:num},
+        {k:"faturamento", t:"Faturamento", num:1, fmt:brl0},
+      ]});
+  };
+  desenhar();
+  $("#f-q").addEventListener("input", e => { st.q = e.target.value; st.tab.pag = 0; desenhar(); });
+  [["#f-setor","setor"],["#f-sit","sit"],["#f-origem","origem"]].forEach(([id,k]) => $(id).addEventListener("change", e => { st[k] = e.target.value; st.tab.pag = 0; desenhar(); }));
+}
+
+/* ======================================================= Fichas técnicas */
+function pgFichas(el){
+  const st = estado.fichas || (estado.fichas = {tipo:"produto", nome:null});
+  const comFicha = [...new Set(M.fichas_produto.map(f => f.produto))].sort();
+  const pps = M.pre_preparos.map(p => p.nome);
+  if(!st.nome) st.nome = st.tipo === "produto" ? comFicha[0] : pps[0];
+  const lista = st.tipo === "produto" ? comFicha : pps;
+  el.innerHTML = topo("Fichas técnicas", "Receita, custo de cada ingrediente e formação do preço · os pré-preparos entram com o custo das próprias fichas",
+    `<button class="btn sec no-print" onclick="window.print()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9V3h12v6M6 18H4v-6h16v6h-2M8 14h8v7H8z"/></svg>Imprimir ficha</button>`) + `
+  <div class="abas no-print"><button data-t="produto" class="${st.tipo==="produto"?"on":""}">Produtos<span class="n">${comFicha.length}</span></button><button data-t="pre" class="${st.tipo==="pre"?"on":""}">Pré-preparos<span class="n">${pps.length}</span></button></div>
+  <div class="barra-ferr no-print">${opcoes("f-ficha", "Escolha…", lista, st.nome)}</div>
+  <div id="ficha"></div>`;
+  el.querySelectorAll(".abas button").forEach(b => b.addEventListener("click", () => { st.tipo = b.dataset.t; st.nome = null; render(); }));
+  $("#f-ficha").addEventListener("change", e => { st.nome = e.target.value; render(); });
+  const box = $("#ficha");
+  if(st.tipo === "produto"){
+    const p = M.produtos.find(x => x.nome === st.nome);
+    const linhas = M.fichas_produto.filter(f => f.produto === st.nome);
+    if(!p){ box.innerHTML = `<div class="card vazio">Produto sem cadastro em Produtos.</div>`; return; }
+    box.innerHTML = `<div class="card">
+      <div class="ficha-top"><div><div class="rot" style="font-size:11.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--texto-3);font-weight:600">${esc(p.setor||"")} · ${esc(p.unidade_venda||"")}</div><h2>${esc(p.nome)}</h2></div>
+      <div>${tag(p.situacao_preco, p.situacao_preco==="Abaixo do sugerido"?"erro":p.situacao_preco==="Acima do sugerido"?"ok":"info")}</div></div>
+      <div class="minis">
+        <div class="mini"><div class="r">Custo unitário</div><div class="v tnum">${brl(p.custo_unitario)}</div></div>
+        <div class="mini"><div class="r">Preço atual</div><div class="v tnum">${brl(p.preco_venda)}</div></div>
+        <div class="mini"><div class="r">Preço sugerido</div><div class="v tnum">${brl(p.preco_sugerido)}</div></div>
+        <div class="mini"><div class="r">CMV · margem</div><div class="v tnum">${pct(p.cmv)} · ${pct(p.margem_pct)}</div></div>
+        <div class="mini"><div class="r">Rendimento</div><div class="v tnum">${num(p.rendimento)} ${esc(p.unidade_venda||"")}</div></div>
+        <div class="mini"><div class="r">Perda no processo</div><div class="v tnum">${p.perda ? pct(p.perda) : "–"}</div></div>
+        <div class="mini"><div class="r">Ingredientes</div><div class="v tnum">${brl(p.custo_ingredientes)}</div></div>
+        <div class="mini"><div class="r">Embalagens</div><div class="v tnum">${brl(p.custo_embalagens)}</div></div>
+      </div><div id="t-ficha" class="mt"></div></div>`;
+    tabela($("#t-ficha"), {linhas, porPagina: 200, onClick: f => f.tipo === "Pré-preparo" ? irPara("fichas", {tipo:"pre", nome:f.materia_prima}) : null, colunas: colunasFicha()});
+  } else {
+    const p = M.pre_preparos.find(x => x.nome === st.nome);
+    const linhas = M.fichas_pre_preparo.filter(f => f.pre_preparo === st.nome);
+    const usados = [...new Set(M.fichas_produto.filter(f => f.materia_prima === st.nome).map(f => f.produto))];
+    if(!p){ box.innerHTML = `<div class="card vazio">Escolha um pré-preparo.</div>`; return; }
+    box.innerHTML = `<div class="card">
+      <div class="ficha-top"><div><div style="font-size:11.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--texto-3);font-weight:600">Pré-preparo · ${esc(p.unidade||"")}</div><h2>${esc(p.nome)}</h2></div></div>
+      <div class="minis">
+        <div class="mini"><div class="r">Custo por ${esc((p.unidade||"und").toLowerCase())}</div><div class="v tnum">${brl(p.custo_unitario)}</div></div>
+        <div class="mini"><div class="r">Custo da receita</div><div class="v tnum">${brl(p.custo_receita)}</div></div>
+        <div class="mini"><div class="r">Rendimento líquido</div><div class="v tnum">${num(p.rendimento_liquido)} ${esc(p.unidade||"")}</div></div>
+        <div class="mini"><div class="r">Usado em</div><div class="v tnum">${usados.length} produto(s)</div></div>
+      </div><div id="t-ficha" class="mt"></div>
+      ${usados.length ? `<p class="desc mt">Entra em: ${usados.map(u => `<a href="#" data-p="${esc(u)}">${esc(u)}</a>`).join(", ")}</p>` : ""}</div>`;
+    tabela($("#t-ficha"), {linhas, porPagina: 200, colunas: colunasFicha()});
+    box.querySelectorAll("a[data-p]").forEach(a => a.addEventListener("click", e => { e.preventDefault(); irPara("fichas", {tipo:"produto", nome:a.dataset.p}); }));
+  }
+}
+function colunasFicha(){
+  return [
+    {k:"seq", t:"Nº", num:1}, {k:"materia_prima", t:"Matéria-prima", fmt:(v, r) => r.tipo === "Pré-preparo" ? `<a href="#" onclick="return false">${esc(v)}</a>` : esc(v)},
+    {k:"tipo", t:"Tipo", fmt:v => tag(v, v==="Pré-preparo"?"info":v==="Embalagem"?"neutro":v==="Não cadastrado"?"erro":"ok")},
+    {k:"quant_liquida", t:"Qtd. líquida", num:1, fmt:num}, {k:"aproveitamento", t:"Aproveit.", num:1, fmt:v => v ? pct(v) : "100%"},
+    {k:"unidade", t:"Unid."}, {k:"quant_bruta", t:"Qtd. bruta", num:1, fmt:num},
+    {k:"valor_unitario", t:"Valor unit.", num:1, fmt:brl}, {k:"custo_total", t:"Custo", num:1, fmt:brl},
+    {k:"participacao", t:"Part.", num:1, fmt:v => `<span style="display:inline-flex;align-items:center;gap:6px">${pct(v)}<i style="display:inline-block;width:${Math.round((v||0)*60)}px;height:6px;border-radius:3px;background:var(--marinho-medio)"></i></span>`},
+  ];
+}
+
+/* ======================================================= Itens e estoque */
+function pgItens(el){
+  const st = estado.itens || (estado.itens = {q:"", tipo:"", sit:"", conf:"", tab:{pag:0, ordem:{k:"valor_comprado", dir:-1}}});
+  const est = sum(M.itens, i => i.valor_estoque);
+  el.innerHTML = topo("Itens e estoque", "Insumos, embalagens e revenda · custo = média ponderada das compras; sem compra, vale o preço do relatório do sistema ou o manual") + `
+  <div class="grade kpis">
+    <div class="card kpi"><div class="rot">Itens cadastrados</div><div class="val tnum">${M.itens.length}</div><div class="rodape">${M.itens.filter(i=>i.n_compras).length} com compras no período</div></div>
+    <div class="card kpi"><div class="rot">Comprado (total)</div><div class="val tnum">${brl0(sum(M.itens, i => i.valor_comprado))}</div><div class="rodape">${M.compras.length} itens de nota</div></div>
+    <div class="card kpi"><div class="rot">Valor em estoque</div><div class="val tnum">${est ? brl0(est) : "–"}</div><div class="rodape">pelo custo médio do estoque contado</div></div>
+    <div class="card kpi"><div class="rot">Para conferir</div><div class="val tnum" style="color:var(--ambar)">${M.pendencias.itens_conferir}</div><div class="rodape">unidade de compra ou variação de preço</div></div>
+  </div>
+  <div class="card mt"><div class="barra-ferr">${busca("f-q", "Buscar item…", st.q)}${opcoes("f-tipo","Todos os tipos",["Insumo","Embalagem","Revenda"],st.tipo)}
+    ${opcoes("f-sit","Toda origem do preço",["Custo médio das compras","Atualizado pelo relatório","Preço manual","Sem preço"],st.sit)}
+    ${opcoes("f-conf","Toda conferência",["OK","Para conferir"],st.conf)}</div><div id="t-itens"></div></div>`;
+  const desenhar = () => {
+    const q = norm(st.q);
+    const linhas = M.itens.filter(i => (!q || norm(i.nome).includes(q)) && (!st.tipo || i.tipo === st.tipo) && (!st.sit || i.situacao === st.sit) && (!st.conf || (st.conf === "OK") === (i.conferencia === "OK")));
+    tabela($("#t-itens"), {linhas, st: st.tab, porPagina: 50, colunas:[
+      {k:"nome", t:"Item", sub:r => `${esc(r.tipo)} · usado em ${r.usado_em} ficha(s)`},
+      {k:"unidade_ficha", t:"Unid. ficha"},
+      {k:"preco_usado", t:"Preço nas fichas", num:1, fmt:brl, sub:r => esc(r.situacao)},
+      {k:"custo_medio", t:"Custo médio", num:1, fmt:brl, sub:r => r.unidade_compra ? "por " + esc(r.unidade_compra) : ""},
+      {k:"ultimo_preco", t:"Último preço", num:1, fmt:brl, sub:r => r.data_ultima_compra ? data(r.data_ultima_compra) : ""},
+      {k:"preco_relatorio", t:"Preço sistema", num:1, fmt:brl},
+      {k:"qtd_comprada", t:"Qtd. comprada", num:1, fmt:num},
+      {k:"valor_comprado", t:"Valor comprado", num:1, fmt:brl0},
+      {k:"estoque_contado", t:"Estoque", num:1, fmt:num},
+      {k:"conferencia", t:"Conferência", fmt:v => v === "OK" ? tag("OK","ok") : tag(v.startsWith("Confira") ? "Confira a unidade" : v, "alerta")},
+    ]});
+  };
+  desenhar();
+  $("#f-q").addEventListener("input", e => { st.q = e.target.value; st.tab.pag = 0; desenhar(); });
+  [["#f-tipo","tipo"],["#f-sit","sit"],["#f-conf","conf"]].forEach(([id,k]) => $(id).addEventListener("change", e => { st[k] = e.target.value; st.tab.pag = 0; desenhar(); }));
+}
+
+/* ======================================================= Lançamentos */
+function pgLancamentos(el){
+  const st = estado.lanc || (estado.lanc = {aba:"vendas", q:"", f:"", tabs:{}});
+  const ms = mesesSel();
+  const daAba = {
+    vendas: M.vendas.filter(v => sel.has(v.mes)),
+    compras: M.compras.filter(c => sel.has(c.mes)),
+    despesas: M.despesas.filter(d => sel.has(d.mes)),
+    folha: M.folha.filter(f => sel.has(f.competencia)),
+  };
+  const rot = {vendas:"Vendas", compras:"Compras", despesas:"Despesas", folha:"Folha de pagamento"};
+  const resumo = {
+    vendas: `Faturamento ${brl(sum(daAba.vendas, v => v.faturamento))} · CMV teórico ${brl(sum(daAba.vendas, v => v.cmv_teorico))}`,
+    compras: `Total ${brl(sum(daAba.compras, c => c.valor_total))} · ${new Set(daAba.compras.map(c => c.fornecedor)).size} fornecedores`,
+    despesas: `Lançado ${brl(sum(daAba.despesas, d => d.valor))} · em aberto ${brl(sum(daAba.despesas.filter(d => d.situacao !== "Pago" && d.situacao !== "Sem vencimento"), d => d.valor))}`,
+    folha: `Total na DRE ${brl(sum(daAba.folha, f => f.total_dre))} · média de ${num(daAba.folha.length ? sum(daAba.folha, f => f.funcionarios)/daAba.folha.length : 0)} funcionários`,
+  };
+  const filtros = {
+    vendas: opcoes("f-f", "Todos os setores", M.setores, st.f),
+    compras: opcoes("f-f", "Todos os tipos", ["Insumo","Embalagem","Revenda"], st.f),
+    despesas: opcoes("f-f", "Todas as situações", ["Pago","A vencer","Vencida","Sem vencimento"], st.f),
+    folha: "",
+  };
+  el.innerHTML = topo("Lançamentos", `Dados de ${descPeriodo(ms)} · atualizados pela carga do Excel e pela integração com o sistema`, filtroMeses()) + `
+  <div class="abas">${Object.keys(rot).map(a => `<button data-a="${a}" class="${st.aba===a?"on":""}">${rot[a]}<span class="n">${daAba[a].length}</span></button>`).join("")}</div>
+  <div class="card"><div class="barra-ferr">${st.aba!=="folha"?busca("f-q","Buscar…",st.q):""}${filtros[st.aba]}<span style="margin-left:auto;color:var(--texto-2);font-size:13px">${resumo[st.aba]}</span></div><div id="t-lanc"></div></div>`;
+  ligarFiltro();
+  el.querySelectorAll(".abas button").forEach(b => b.addEventListener("click", () => { st.aba = b.dataset.a; st.q = ""; st.f = ""; render(); }));
+  const cols = {
+    vendas: [{k:"mes", t:"Mês", fmt:rotMes}, {k:"produto", t:"Produto", sub:r => esc(r.setor || (r.cadastrado ? "" : "não cadastrado"))}, {k:"quantidade", t:"Qtd.", num:1, fmt:num},
+      {k:"preco_usado", t:"Preço médio", num:1, fmt:brl}, {k:"faturamento", t:"Faturamento", num:1, fmt:brl}, {k:"custo_unitario", t:"Custo unit.", num:1, fmt:brl},
+      {k:"cmv_teorico", t:"CMV teórico", num:1, fmt:brl}, {k:"origem", t:"Origem", fmt:v => tag({excel:"Planilha", cloudfy:"Cloudfy"}[v] || "API", v === "excel" ? "neutro" : "info")}],
+    compras: [{k:"data", t:"Data", fmt:data}, {k:"fornecedor", t:"Fornecedor", cls:"quebra", sub:r => "NF " + esc(r.nota_fiscal || "–")}, {k:"produto", t:"Produto", sub:r => esc(r.tipo)},
+      {k:"quantidade", t:"Qtd.", num:1, fmt:num, sub:r => esc(r.unidade)}, {k:"valor_unitario", t:"Valor unit.", num:1, fmt:brl}, {k:"valor_total", t:"Total", num:1, fmt:brl},
+      {k:"linha_dre", t:"Linha na DRE"}, {k:"conferencia", t:"Conferência", fmt:tagConf}],
+    despesas: [{k:"competencia", t:"Competência", fmt:rotMes}, {k:"fornecedor", t:"Favorecido", cls:"quebra", sub:r => esc(r.descricao || "")}, {k:"conta", t:"Conta", sub:r => esc(r.linha_dre)},
+      {k:"valor", t:"Valor", num:1, fmt:brl}, {k:"vencimento", t:"Vencimento", fmt:data}, {k:"data_pagamento", t:"Pagamento", fmt:data},
+      {k:"situacao", t:"Situação", fmt:v => tag(v || "–", v==="Pago"?"ok":v==="Vencida"?"erro":v==="A vencer"?"alerta":"neutro")}, {k:"conferencia", t:"Conferência", fmt:tagConf}],
+    folha: [{k:"competencia", t:"Competência", fmt:rotMes}, {k:"funcionarios", t:"Funcion.", num:1, fmt:num}, {k:"total_proventos", t:"Proventos", num:1, fmt:brl},
+      {k:"provisao_ferias", t:"Prov. férias", num:1, fmt:brl}, {k:"provisao_13", t:"Prov. 13º", num:1, fmt:brl}, {k:"salarios_dre", t:"Salários na DRE", num:1, fmt:brl},
+      {k:"encargos_dre", t:"Encargos", num:1, fmt:brl}, {k:"beneficios_dre", t:"Benefícios", num:1, fmt:brl}, {k:"total_dre", t:"Total na DRE", num:1, fmt:brl}, {k:"conferencia", t:"Conferência", fmt:tagConf}],
+  };
+  const campoF = {vendas:"setor", compras:"tipo", despesas:"situacao"};
+  const desenhar = () => {
+    const q = norm(st.q);
+    const linhas = daAba[st.aba].filter(r => (!q || norm(Object.values(r).join(" ")).includes(q)) && (!st.f || r[campoF[st.aba]] === st.f));
+    st.tabs[st.aba] = st.tabs[st.aba] || {pag:0, ordem:null};
+    tabela($("#t-lanc"), {linhas, st: st.tabs[st.aba], porPagina: 100, colunas: cols[st.aba]});
+  };
+  desenhar();
+  $("#f-q")?.addEventListener("input", e => { st.q = e.target.value; st.tabs[st.aba].pag = 0; desenhar(); });
+  $("#f-f")?.addEventListener("change", e => { st.f = e.target.value; st.tabs[st.aba].pag = 0; desenhar(); });
+}
+
+/* ======================================================= Integração */
+async function pgIntegracao(el){
+  if(ESTATICO) return pgIntegracaoEstatica(el);
+  el.innerHTML = topo("Integração", "Banco de dados do modelo e conexão com o sistema da loja") + `<div class="card vazio">Carregando status…</div>`;
+  let s;
+  try { s = await (await fetch("api/v1/status", {cache:"no-store"})).json(); }
+  catch(e){ el.innerHTML = topo("Integração", "") + `<div class="aviso erro">Não foi possível ler o status: ${esc(e.message)}</div>`; return; }
+  if(pagina !== "integracao") return;
+  const ig = s.integracao, origem = location.origin;
+  const ultima = s.log.find(l => l.origem === "api-pull" || l.origem === "api-push");
+  let pc = {pendencias: [], mes_fechado_ate: null};
+  try { pc = await (await fetch("api/v1/cloudfy/pendencias", {cache:"no-store"})).json(); } catch(e){}
+  if(pagina !== "integracao") return;
+  el.innerHTML = topo("Integração", "Banco de dados do modelo e conexão com o Cloudfy, o sistema de gestão da loja",
+    `<span class="selo ${ig.pull_ativo?"":"off"}"><i></i>${ig.pull_ativo ? "API do Cloudfy ativa" : "API do Cloudfy aguardando liberação"}</span>`) + `
+  <div class="card" style="margin-bottom:16px">
+    <div style="display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:flex-start">
+      <div><h3>Importar relatórios do Cloudfy</h3><p class="desc" style="max-width:720px">Exporte no Cloudfy, em Excel: <b>Vendas por grupo (analítico)</b>, <b>Compras (analítico)</b> e <b>Razão de lançamento</b> do mês, e solte os arquivos aqui. O tipo é reconhecido sozinho; o mês das vendas vem do nome do arquivo (ex.: <code>…_12 2026.xlsx</code>) ou do campo ao lado.
+      ${pc.mes_fechado_ate ? `Meses até <b>${rotMes(pc.mes_fechado_ate)}</b> estão fechados (conciliados na planilha) e não são alterados.` : ""}</p></div>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <label style="font-size:12.5px;color:var(--texto-2)">Mês das vendas <input id="cf-mes" type="month" style="padding:7px 10px;border:1px solid var(--linha-forte);border-radius:8px;background:var(--papel)"></label>
+        <label style="font-size:12.5px;color:var(--texto-2);display:flex;gap:6px;align-items:center"><input id="cf-forcar" type="checkbox"> Reabrir mês fechado</label>
+      </div>
+    </div>
+    <label id="cf-drop" class="drop" for="cf-arq"><input id="cf-arq" type="file" accept=".xlsx" multiple hidden>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 16V4m0 0-4 4m4-4 4 4M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+      <span><b>Solte os relatórios aqui</b> ou clique para escolher</span></label>
+    <div id="cf-res" class="mt" ${estado.cfRes ? "" : "hidden"}>${estado.cfRes || ""}</div>
+  </div>
+  ${pc.pendencias.length ? `<div class="card" style="margin-bottom:16px"><h3>Decidir o que fazer (${pc.pendencias.length})</h3><p class="desc">Linhas dos relatórios do Cloudfy que ficaram de fora. A decisão vale para as próximas importações; depois reimporte o relatório do mês.</p><div id="cf-pend"></div></div>` : ""}
+  <div class="grade g3">
+    <div class="card"><h3>Banco de dados</h3><p class="desc">SQLite · ${esc(s.banco)}</p>
+      <dl class="lista-def"><dt>Itens</dt><dd>${s.totais.itens}</dd><dt>Produtos</dt><dd>${s.totais.produtos} (${s.totais.fichas_produto} com ficha)</dd><dt>Pré-preparos</dt><dd>${s.totais.pre_preparos}</dd>
+      <dt>Vendas</dt><dd>${s.totais.vendas} linhas</dd><dt>Compras</dt><dd>${s.totais.compras} itens de nota</dd><dt>Despesas</dt><dd>${s.totais.despesas}</dd><dt>Folha</dt><dd>${s.totais.folha} meses</dd></dl></div>
+    <div class="card"><h3>API do Cloudfy (pull)</h3><p class="desc">Quando o Cloudfy liberar o acesso, o banco busca os dados sozinho</p>
+      <dl class="lista-def"><dt>Sistema</dt><dd>${esc(ig.sistema || "–")}</dd><dt>Endereço</dt><dd>${esc(ig.base_url || "–")}</dd><dt>Dados</dt><dd>${ig.entidades.join(", ") || "–"}</dd>
+      <dt>Última</dt><dd>${ultima ? esc(ultima.finalizado_em) : "nunca"}</dd></dl>
+      <div class="mt"><button class="btn" id="b-sync" ${ig.pull_ativo?"":"disabled"}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3"/><path d="M18 3v4h-4M6 21v-4h4"/></svg>Sincronizar agora</button></div>
+      ${ig.pull_ativo ? "" : `<p class="desc mt">Preencha <code>sistema_externo</code> no <code>config.json</code> e use <code>"ativo": true</code>.</p>`}</div>
+    <div class="card"><h3>Receber do sistema (push)</h3><p class="desc">O sistema envia os dados para esta API, com a chave X-API-Key</p>
+      <dl class="lista-def"><dt>Situação</dt><dd>${ig.push_ativo ? tag("Ativo","ok") : tag("Sem chave","alerta")}</dd><dt>Endereço</dt><dd>${esc(origem)}/api/v1/&lt;dado&gt;</dd>
+      <dt>Dados</dt><dd>vendas, compras, despesas, folha, itens, produtos, precos</dd></dl></div>
+  </div>
+  <div class="grade g2b mt">
+    <div class="card"><h3>Exemplo de envio</h3><p class="desc">Vendas do mês substituem o mês inteiro; compras e despesas são atualizadas pelo <code>id_externo</code></p>
+<pre>curl -X POST ${esc(origem)}/api/v1/compras \\
+  -H "Content-Type: application/json" \\
+  -H "X-API-Key: &lt;chave do config.json&gt;" \\
+  -d '{"registros":[{"data":"2026-12-02","fornecedor":"FORNECEDOR X",
+       "nota_fiscal":"001/250001","produto":"OVO","quantidade":30,
+       "valor_total":450,"id_externo":"NF250001-1"}]}'</pre>
+<pre>GET ${esc(origem)}/api/v1/dre
+GET ${esc(origem)}/api/v1/produtos?q=croissant
+GET ${esc(origem)}/api/v1/compras?desde=2026-11-01&amp;ate=2026-11-30</pre></div>
+    <div class="card"><h3>Pendências para conferir</h3><p class="desc">O que precisa de atenção depois de cada carga</p><div id="pend"></div></div>
+  </div>
+  <div class="card mt"><h3>Histórico de cargas e sincronizações</h3><p class="desc">Últimas 30 execuções</p><div id="t-log"></div></div>`;
+  desenharPend();
+  tabela($("#t-log"), {linhas: s.log, porPagina: 30, vazio: "Nenhuma carga registrada.", colunas:[
+    {k:"finalizado_em", t:"Quando"}, {k:"origem", t:"Origem", fmt:v => tag({excel:"Planilha", cloudfy:"Relatório Cloudfy", "api-pull":"API do Cloudfy"}[v] || "Envio pela API", v === "excel" ? "neutro" : "info")},
+    {k:"entidade", t:"Dado"}, {k:"recebidos", t:"Recebidos", num:1}, {k:"inseridos", t:"Novos", num:1}, {k:"atualizados", t:"Atualizados", num:1}, {k:"removidos", t:"Substituídos", num:1},
+    {k:"status", t:"Status", fmt:v => tag(v === "ok" ? "OK" : "Erro", v === "ok" ? "ok" : "erro")}, {k:"mensagem", t:"Mensagem", cls:"quebra"},
+  ]});
+  ligarCloudfy(pc);
+  $("#b-sync")?.addEventListener("click", async e => {
+    const b = e.currentTarget; b.disabled = true; b.lastChild.textContent = "Sincronizando…";
+    try {
+      const r = await (await fetch("api/v1/sincronizar", {method:"POST"})).json();
+      toast(r.ok ? "Sincronização concluída. " + (r.mensagens || []).join(" | ") : r.mensagem || r.erro, 8000);
+      await carregar(); render();
+    } catch(err){ toast("Falha: " + err.message); b.disabled = false; b.lastChild.textContent = "Sincronizar agora"; }
+  });
+}
+
+function pgIntegracaoEstatica(el){
+  const t = M.totais || {};
+  const fech = M.parametros?.mes_fechado_ate;
+  el.innerHTML = topo("Integração", "Origem dos dados deste painel") + `
+  <div class="grade g2b">
+    <div class="card"><h3>Versão publicada</h3><p class="desc">Esta é uma cópia de leitura, criptografada, gerada a partir do banco de dados do modelo</p>
+      <dl class="lista-def"><dt>Dados de</dt><dd>${new Date(M.gerado_em).toLocaleString("pt-BR", {dateStyle:"long", timeStyle:"short"})}</dd>
+      <dt>Meses</dt><dd>${M.meses.map(rotMes).join(", ")}</dd>
+      ${fech ? `<dt>Fechados até</dt><dd>${rotMes(fech)}</dd>` : ""}
+      <dt>Cadastros</dt><dd>${M.itens.length} itens · ${M.produtos.length} produtos · ${M.pre_preparos.length} pré-preparos</dd>
+      <dt>Lançamentos</dt><dd>${M.vendas.length} vendas · ${M.compras.length} itens de compra · ${M.despesas.length} despesas</dd></dl>
+      <p class="desc mt">A importação dos relatórios do Cloudfy, a API e as decisões sobre pendências ficam no painel local do modelo (<code>iniciar.bat</code>). Depois de atualizar o banco, uma nova versão é publicada aqui.</p></div>
+    <div class="card"><h3>Pendências para conferir</h3><p class="desc">O que precisa de atenção na última carga</p><div id="pend"></div></div>
+  </div>`;
+  desenharPend();
+}
+
+function desenharPend(){
+  const p = M.pendencias;
+  const pend = [
+    ["Compras com pendência", p.compras, "Produto não cadastrado em Itens, sem quantidade ou sem valor"],
+    ["Despesas com pendência", p.despesas, "Conta não encontrada no plano de contas ou sem valor"],
+    ["Vendas de produtos não cadastrados", p.vendas_sem_cadastro.length, p.vendas_sem_cadastro.slice(0,6).join(", ")],
+    ["Meses sem folha lançada", p.meses_sem_folha.length, p.meses_sem_folha.map(rotMes).join(", ")],
+    ["Itens para conferir", p.itens_conferir, "Unidade de compra ausente ou preço que variou mais de 2×"],
+    ["Ingredientes do sistema fora de Itens", p.precos_novos.length, "Vieram no relatório de preços e ainda não estão cadastrados"],
+    ["Produtos sem ficha técnica", p.produtos_sem_ficha, "Custo provisório pelo sistema"],
+  ];
+  $("#pend").innerHTML = `<div class="barras">${pend.map(([r, n, d]) => `<div style="display:flex;justify-content:space-between;gap:12px;align-items:flex-start;padding:6px 0;border-bottom:1px solid #F1EEE7"><div><div style="font-weight:500">${r}</div><div style="font-size:12px;color:var(--texto-3)">${esc(d || "")}</div></div>${tag(String(n), n ? "alerta" : "ok")}</div>`).join("")}</div>`;
+}
+
+/* ======================================================= Cloudfy: envio de relatórios e pendências */
+function ligarCloudfy(pc){
+  const drop = $("#cf-drop"), inp = $("#cf-arq"), out = $("#cf-res");
+  const enviar = async arquivos => {
+    if(!arquivos.length) return;
+    out.hidden = false; out.innerHTML = `<div class="aviso">Importando ${arquivos.length} arquivo(s)…</div>`;
+    const linhas = [];
+    for(const f of arquivos){
+      const h = {"X-Arquivo": encodeURIComponent(f.name)};
+      if($("#cf-mes").value) h["X-Mes"] = $("#cf-mes").value;
+      if($("#cf-forcar").checked) h["X-Forcar"] = "1";
+      try {
+        const r = await fetch("api/v1/cloudfy/importar", {method:"POST", headers:h, body:f});
+        const j = await r.json();
+        if(!r.ok) { linhas.push(`<div class="aviso erro"><b>${esc(f.name)}</b>: ${esc(j.erro || r.status)}</div>`); continue; }
+        const det = [];
+        if(j.meses?.length) det.push("meses " + j.meses.map(rotMes).join(", "));
+        if(j.linhas != null) det.push(`${j.linhas} linhas lidas`);
+        if(j.gravados != null) det.push(`${j.gravados} gravadas`);
+        if(j.despesas != null) det.push(`${j.despesas} despesas`);
+        if(j.total != null) det.push("total " + brl(j.total));
+        if(j.fora_de_itens) det.push(`<b>${j.fora_de_itens} fora de Itens</b>`);
+        if(j.fora_do_cmv) det.push(`${j.fora_do_cmv} fora do CMV`);
+        if(j.ignoradas) det.push(`${j.ignoradas} pagamentos de compras/folha ignorados`);
+        if(j.ja_lancadas) det.push(`${j.ja_lancadas} já lançadas`);
+        if(j.sem_mapa?.length) det.push(`<b>categorias sem conta: ${esc(j.sem_mapa.join(", "))}</b>`);
+        if(j.produtos_novos?.length) det.push(`<b>${j.produtos_novos.length} produto(s) novo(s) sem setor</b>`);
+        const fech = j.meses_fechados_ignorados?.length ? ` · mês fechado não alterado: ${j.meses_fechados_ignorados.map(rotMes).join(", ")}` : "";
+        linhas.push(`<div class="aviso ${j.meses?.length ? "ok" : ""}"><b>${esc(j.relatorio)}</b>&nbsp;· ${det.join(" · ")}${fech}</div>`);
+      } catch(e){ linhas.push(`<div class="aviso erro"><b>${esc(f.name)}</b>: ${esc(e.message)}</div>`); }
+    }
+    estado.cfRes = `<div style="display:flex;flex-direction:column;gap:8px">${linhas.join("")}</div>`;
+    await carregar(); render();
+  };
+  inp.addEventListener("change", () => enviar([...inp.files]));
+  ["dragenter","dragover"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("sobre"); }));
+  ["dragleave","drop"].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("sobre"); }));
+  drop.addEventListener("drop", e => enviar([...e.dataTransfer.files].filter(f => /\.xlsx$/i.test(f.name))));
+
+  if(!$("#cf-pend")) return;
+  const itensOpc = M.itens.map(i => `<option>${esc(i.nome)}</option>`).join("");
+  const contasOpc = M.plano_contas.filter(c => c.aba_lancamento === "Despesas").map(c => `<option>${esc(c.conta)}</option>`).join("");
+  $("#cf-pend").innerHTML = `<datalist id="dl-itens">${itensOpc}</datalist><div class="tab-wrap"><table><thead><tr><th>Relatório</th><th>Produto / categoria do Cloudfy</th><th class="num">Linhas</th><th>Meses</th><th>Decisão</th></tr></thead><tbody>${
+    pc.pendencias.map((p, i) => `<tr><td>${tag(p.relatorio === "compras" ? "Compras" : "Razão", "info")}</td>
+      <td class="quebra"><b>${esc(p.chave)}</b><span class="sub">${esc(p.exemplos[0] || "")}</span></td>
+      <td class="num tnum">${p.linhas}</td><td>${p.meses.map(rotMes).join(", ")}</td>
+      <td><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center" data-i="${i}">${p.relatorio === "compras" ? `
+        <select class="pd-tipo" aria-label="Tipo"><option>Insumo</option><option>Embalagem</option><option>Revenda</option></select>
+        <select class="pd-un" aria-label="Unidade"><option>KG</option><option>LT</option><option>UND</option></select>
+        <button class="btn sec pd" data-a="cadastrar">Cadastrar item</button>
+        <input class="pd-item" list="dl-itens" placeholder="ou associar a item…" style="padding:8px 10px;border:1px solid var(--linha-forte);border-radius:8px;width:170px">
+        <input class="pd-fator" type="number" step="any" value="1" title="Fator: quantidade do Cloudfy × fator = unidade da ficha" style="padding:8px;border:1px solid var(--linha-forte);border-radius:8px;width:64px">
+        <button class="btn sec pd" data-a="associar">Associar</button>
+        <button class="btn sec pd" data-a="ignorar">Fora do CMV</button>` : `
+        <select class="pd-conta" aria-label="Conta"><option value="">Escolha a conta…</option>${contasOpc}</select>
+        <button class="btn sec pd" data-a="conta">Usar conta</button><button class="btn sec pd" data-a="ignorar-cat">Fora da DRE</button>`}</div></td></tr>`).join("")
+  }</tbody></table></div>`;
+  $("#cf-pend").querySelectorAll("button.pd").forEach(b => b.addEventListener("click", async () => {
+    const box = b.parentElement, p = pc.pendencias[+box.dataset.i], a = b.dataset.a;
+    let corpo;
+    if(a === "conta" || a === "ignorar-cat"){
+      const conta = a === "conta" ? box.querySelector(".pd-conta").value : "";
+      if(a === "conta" && !conta) return toast("Escolha a conta.");
+      corpo = {categoria: p.chave, conta};
+    } else {
+      corpo = {chave: p.chave, acao: a, tipo: box.querySelector(".pd-tipo")?.value, unidade: box.querySelector(".pd-un")?.value,
+               item: box.querySelector(".pd-item")?.value, fator: box.querySelector(".pd-fator")?.value};
+      if(a === "associar" && !corpo.item) return toast("Escolha o item.");
+    }
+    const r = await fetch("api/v1/cloudfy/pendencia", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify(corpo)});
+    const j = await r.json();
+    if(!r.ok) return toast(j.erro || "Não foi possível salvar.");
+    toast("Decisão salva. Reimporte o relatório do mês para aplicar.");
+    await carregar(); render();
+  }));
+}
+
+/* ======================================================= início */
+(async () => {
+  try {
+    await carregar();
+    const h = location.hash.slice(1); if(PAGINAS[h]) pagina = h;
+    render();
+  } catch(e){
+    $("#main").innerHTML = `<div class="aviso erro" style="margin-top:40px">Não foi possível carregar os dados: ${esc(e.message)}. Verifique se o servidor está rodando (iniciar.bat).</div>`;
+  } finally {
+    const c = $("#carregando"); c.style.opacity = 0; setTimeout(() => c.remove(), 300);
+  }
+})();
+</script>
+</body>
+</html>
