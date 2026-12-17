@@ -125,6 +125,8 @@ td.fraco,.fraco{color:var(--t3)}
 .dre th.sel{background:var(--azul)!important}
 .dre .mes-fora{color:var(--t3)}
 .dre tr.sep td{height:12px;padding:0;border:0;background:transparent!important}
+.lista-crit{margin:6px 0 0 18px;padding:0;color:var(--t2);font-size:12.5px;line-height:1.55}
+.lista-crit li{margin:4px 0}
 .dre tr.cab td{font-weight:700;text-transform:uppercase;font-size:12px;background:var(--card3)!important;letter-spacing:.02em}
 
 /* busca, filtros, abas, botões */
@@ -230,6 +232,9 @@ const mil = v => "R$ " + fInt.format(v / 1000) + " mil";
 let M = null;              // modelo calculado
 let sel = new Set();       // meses escolhidos no filtro
 let CAL = [];              // calendário de 12 meses a partir do primeiro mês da DRE
+let CALC = [];             // calendário do caixa: 24 meses a partir do primeiro extrato (ou da DRE, o que vier antes)
+let selC = new Set();      // meses escolhidos no filtro das telas de caixa
+const PAGS_CAIXA = new Set(["fluxo", "caixa", "dfc", "dfci"]);
 let pagina = "financeiro";
 const graficos = [];
 const estado = {};
@@ -290,10 +295,14 @@ async function carregar(){
   const ini = M.parametros.primeiro_mes_dre || M.meses[0];
   CAL = Array.from({length: Math.max(12, M.meses.length)}, (_, i) => addMes(ini, i));
   if(!sel.size || [...sel].some(m => !M.meses.includes(m))) sel = new Set(M.meses);
+  const C = M.caixa || {meses: []};
+  CALC = C.dfc?.direto?.meses || CAL;
+  if(!selC.size || [...selC].some(m => !C.meses.includes(m))) selC = new Set(C.meses);
 }
 
 /* ======================================================= período e totais */
-const mesesSel = () => M.meses.filter(m => sel.has(m));
+const naCaixa = () => PAGS_CAIXA.has(pagina);
+const mesesSel = () => naCaixa() ? CX().meses.filter(m => selC.has(m)) : M.meses.filter(m => sel.has(m));
 const ultimoSel = () => { const ms = mesesSel(); return ms[ms.length - 1]; };
 const rotPeriodo = (ms = mesesSel()) => !ms.length ? "–" : ms.length === 1 ? rotMes(ms[0]) :
   `${MESES[+ms[0].slice(5,7)-1]}${ms[0].slice(0,4) !== ms[ms.length-1].slice(0,4) ? "/" + ms[0].slice(2,4) : ""}–${rotMes(ms[ms.length-1])}`;
@@ -326,29 +335,31 @@ function periodoAnterior(ms){
   const i = M.meses.indexOf(ms[0]), n = ms.length;
   return i - n >= 0 ? M.meses.slice(i - n, i) : [];
 }
-const acumulados = () => M.meses.filter(m => m <= ultimoSel());
+const acumulados = () => { const u = M.meses.filter(m => sel.has(m)).at(-1); return M.meses.filter(m => m <= u); };
 
 /* ======================================================= menu lateral */
 const MENU = [
   ["Resultado", [["financeiro","Visão financeira"],["produtos","Produtos e preços"],["insights","Insights"]]],
-  ["Caixa", [["fluxo","Fluxo de caixa"],["caixa","Análise do caixa"]]],
+  ["Caixa", [["fluxo","Fluxo de caixa"],["caixa","Análise do caixa"],["dfc","DFC método direto"],["dfci","DFC método indireto"]]],
   ["Preços e DRE", [["dre","DRE gerencial"],["precificacao","Precificação"]]],
-  ["Fichas e custos", [["fichas","Fichas técnicas"],["itens","Itens e estoque"]]],
+  ["Fichas e custos", [["fichas","Fichas técnicas"],["itens","Itens"]]],
+  ["Estoque", [["estoque","Estoque"],["saidas","Saídas de estoque"]]],
   ["Dados", [["lancamentos","Lançamentos"],["integracao","Integração"]]],
 ];
 function lateral(){
   const ms = mesesSel(), ac = totais(acumulados());
+  const cx = naCaixa(), cal = cx ? CALC : CAL, disp = cx ? CX().meses : M.meses, S = cx ? selC : sel;
   const melhor = acumulados().reduce((a, m) => (M.dre[m].receita > (M.dre[a]?.receita ?? -1) ? m : a), acumulados()[0]);
   $("#lateral").innerHTML = `
     <div class="logo"><img src="assets/logo_escuro.png" alt="Rio Viennoiserie"></div>
     <div class="bloco"><div class="rot">Período selecionado</div><div class="periodo">${rotPeriodo(ms)}</div>
-      <div class="periodo-sub">${ms.length} ${ms.length === 1 ? "mês" : "meses"} · filtro abaixo</div></div>
+      <div class="periodo-sub">${ms.length} ${ms.length === 1 ? "mês" : "meses"}${cx ? " com extrato" : ""} · filtro abaixo</div></div>
     <div class="bloco"><div class="rot">Menu</div><nav id="nav">${MENU.map(([s, itens]) => `<div class="sec">${s}</div>` +
       itens.map(([k, r]) => `<button data-pag="${k}" class="${pagina === k ? "ativo" : ""}">${r}</button>`).join("")).join("")}</nav></div>
     <div class="bloco"><div class="rot">Filtro de meses</div>
       <div class="slicer" role="group" aria-label="Filtro de meses"><div class="cab">Meses <button data-mes="*" title="Todos os meses">limpar filtro</button></div>
-        <div class="meses">${CAL.map(m => `<button class="m ${sel.has(m) ? "on" : ""}" data-mes="${m}" ${M.meses.includes(m) ? "" : "disabled"}>${rotMes(m)}</button>`).join("")}</div></div>
-      <div class="dica">Ctrl+clique: vários meses</div></div>
+        <div class="meses">${cal.map(m => `<button class="m ${S.has(m) ? "on" : ""}" data-mes="${m}" ${disp.includes(m) ? "" : "disabled"}>${rotMes(m)}</button>`).join("")}</div></div>
+      <div class="dica">Ctrl+clique: vários meses${cx ? " · telas de caixa: meses do extrato" : ""}</div></div>
     <div class="bloco acum"><div class="rot">Acumulado da DRE</div><dl>
       <dt>Faturamento</dt><dd class="tnum">${brl0(ac.receita)}</dd>
       <dt>Lucro líquido</dt><dd class="tnum ${ac.lucro_liquido < 0 ? "neg" : ""}">${brl0(ac.lucro_liquido)}</dd>
@@ -358,10 +369,12 @@ function lateral(){
   $("#lateral").querySelectorAll("button[data-pag]").forEach(b => b.addEventListener("click", () => irPara(b.dataset.pag)));
   $("#lateral").querySelectorAll("button[data-mes]").forEach(b => b.addEventListener("click", ev => {
     const m = b.dataset.mes;
-    if(m === "*") sel = new Set(M.meses);
-    else if(ev.ctrlKey || ev.metaKey || ev.shiftKey){ sel.has(m) ? sel.delete(m) : sel.add(m); if(!sel.size) sel.add(m); }
-    else if(sel.size === 1 && sel.has(m)) sel = new Set(M.meses);
-    else sel = new Set([m]);
+    let S2 = new Set(S);
+    if(m === "*") S2 = new Set(disp);
+    else if(ev.ctrlKey || ev.metaKey || ev.shiftKey){ S2.has(m) ? S2.delete(m) : S2.add(m); if(!S2.size) S2.add(m); }
+    else if(S2.size === 1 && S2.has(m)) S2 = new Set(disp);
+    else S2 = new Set([m]);
+    if(cx) selC = S2; else sel = S2;
     render();
   }));
 }
@@ -814,7 +827,7 @@ PAGINAS.insights = function(el){
 
 /* ======================================================= Caixa: base comum */
 const CX = () => M.caixa || {meses:[], por_mes:{}, categorias:[], movimentos:[], contas:[], importacoes:[], regras:[]};
-const mesesCaixa = () => CX().meses.filter(m => sel.has(m));
+const mesesCaixa = () => CX().meses.filter(m => selC.has(m));
 const v0 = v => vazioV(v) || Math.abs(v) < .5 ? `<span class="fraco">-</span>` : `<span class="${v < 0 ? "neg" : ""}">${FX(v)}</span>`;
 
 PAGINAS.fluxo = function(el){
@@ -822,10 +835,10 @@ PAGINAS.fluxo = function(el){
   const totM = f => sum(msC, m => f(pm[m]) || 0);
   const receb = totM(x => x.recebimentos);
   const ordemG = [...new Set(C.categorias.map(c => c.grupo))];
-  const celulas = (f, cls = "") => CAL.map(m => `<td class="num tnum ${sel.has(m) ? "" : "mes-fora"} ${cls}">${tem(m) ? v0(f(pm[m])) : ""}</td>`).join("");
+  const celulas = (f, cls = "") => CALC.map(m => `<td class="num tnum ${selC.has(m) ? "" : "mes-fora"} ${cls}">${tem(m) ? v0(f(pm[m])) : ""}</td>`).join("");
   const linha = (rot, f, tipo, comPct = true) => { const t = totM(f);
     return `<tr class="${tipo}"><td>${esc(rot)}</td>${celulas(f)}<td class="num tnum periodo">${v0(t)}</td><td class="num tnum fraco">${comPct && receb && Math.abs(t) >= .5 ? pct(Math.abs(t) / receb) : ""}</td></tr>`; };
-  const sep = `<tr class="sep"><td colspan="${CAL.length + 3}"></td></tr>`;
+  const sep = `<tr class="sep"><td colspan="${CALC.length + 3}"></td></tr>`;
   let corpo = linha("Saldo no início do mês", x => x.saldo_inicio, "grupo", false).replace(/<td class="num tnum periodo">.*?<\/td>/, `<td class="num tnum periodo"></td>`) + sep;
   for(const g of ordemG){
     const cats = C.categorias.filter(c => c.grupo === g), subs = [...new Set(cats.map(c => c.subgrupo))];
@@ -837,23 +850,23 @@ PAGINAS.fluxo = function(el){
     }
     if(g === "Pagamentos operacionais"){
       corpo += sep + linha("(=) GERAÇÃO DE CAIXA OPERACIONAL", x => x.geracao_operacional, "grupo destaque");
-      corpo += `<tr class="pct"><td>Geração operacional ÷ recebimentos</td>${CAL.map(m => `<td class="num tnum">${tem(m) ? pct(pm[m].geracao_pct) : ""}</td>`).join("")}<td class="num tnum periodo">${receb ? pct(totM(x => x.geracao_operacional) / receb) : ""}</td><td></td></tr>`;
+      corpo += `<tr class="pct"><td>Geração operacional ÷ recebimentos</td>${CALC.map(m => `<td class="num tnum">${tem(m) ? pct(pm[m].geracao_pct) : ""}</td>`).join("")}<td class="num tnum periodo">${receb ? pct(totM(x => x.geracao_operacional) / receb) : ""}</td><td></td></tr>`;
     }
     corpo += sep;
   }
   corpo += linha("A classificar", x => x.a_classificar, "conta", false) + sep;
   corpo += linha("(=) VARIAÇÃO DO CAIXA NO MÊS", x => x.variacao, "grupo destaque", false);
   corpo += `<tr class="total"><td>SALDO FINAL EM CONTA</td>${celulas(x => x.saldo_final)}<td class="periodo"></td><td></td></tr>`;
-  corpo += sep + `<tr class="pct"><td>Saldo aplicado (aplicações − resgates, sem rendimentos)</td>${celulas(x => x.saldo_aplicado)}<td></td><td></td></tr>`;
+  corpo += sep + `<tr class="pct"><td>Saldo aplicado (inicial + aplicações − resgates, sem rendimentos)</td>${celulas(x => x.saldo_aplicado)}<td></td><td></td></tr>`;
   corpo += `<tr class="total"><td>SALDO TOTAL (CONTA + APLICADO)</td>${celulas(x => x.saldo_total)}<td class="periodo"></td><td></td></tr>`;
   el.innerHTML = topo("Fluxo de caixa", `Entradas e saídas da conta bancária por mês, pela data do extrato (regime de caixa), com as mesmas contas do Plano de contas · meses sem extrato importado ficam em branco · para atualizar: importe os extratos OFX em Integração`) + `
   <div class="grade k4">
     <div class="card kpi" style="min-height:0"><div class="r">Saldo em conta (calculado)</div><div class="v tnum">${brl(C.saldo_atual)}</div><div class="s">${C.contas.map(c => esc(c.conta)).join(" · ")}</div></div>
-    <div class="card kpi" style="min-height:0"><div class="r">Aplicado</div><div class="v tnum">${brl(pm[C.meses.at(-1)]?.saldo_aplicado)}</div><div class="s">aplicações − resgates</div></div>
+    <div class="card kpi" style="min-height:0"><div class="r">Aplicado</div><div class="v tnum">${brl(pm[C.meses.at(-1)]?.saldo_aplicado)}</div><div class="s">saldo inicial + aplicações − resgates</div></div>
     <div class="card kpi" style="min-height:0"><div class="r">Geração de caixa operacional</div><div class="v tnum ${totM(x => x.geracao_operacional) < 0 ? "neg" : ""}">${brl0(totM(x => x.geracao_operacional))}</div><div class="s">${pct(receb ? totM(x => x.geracao_operacional) / receb : 0)} dos recebimentos · ${rotPeriodo(msC)}</div></div>
     <div class="card kpi" style="min-height:0"><div class="r">A classificar</div><div class="v tnum">${C.a_classificar} mov.</div><div class="s">${C.a_confirmar} lançamento(s) marcados para confirmar</div></div>
   </div>
-  <div class="card mt"><div class="tab-wrap" style="max-height:none"><table class="dre"><thead><tr><th>R$</th>${CAL.map(m => `<th class="num ${sel.has(m) ? "sel" : ""}">${rotMes(m)}</th>`).join("")}<th class="num periodo">Total</th><th class="num">% dos recebimentos</th></tr></thead><tbody>${corpo}</tbody></table></div>
+  <div class="card mt"><div class="tab-wrap" style="max-height:none"><table class="dre"><thead><tr><th>R$</th>${CALC.map(m => `<th class="num ${selC.has(m) ? "sel" : ""}">${rotMes(m)}</th>`).join("")}<th class="num periodo">Total</th><th class="num">% dos recebimentos</th></tr></thead><tbody>${corpo}</tbody></table></div>
     <p class="nota">Total = meses do filtro com extrato importado. As categorias vêm das regras do caixa (aba Regras do caixa) e podem ser ajustadas uma a uma em Lançamentos › Extrato bancário.</p></div>`;
 };
 
@@ -876,7 +889,7 @@ PAGINAS.caixa = function(el){
   el.innerHTML = topo("Análise do caixa", `Período com extrato: ${rotPeriodo(msC)} · saldo em conta: ${brl(C.saldo_atual)} · o que entrou e saiu por mês, como o caixa se compara com a DRE (competência), de onde vêm os recebimentos e para onde vai o dinheiro`) + `
   <div class="card"><h3>1. Resumo mês a mês</h3><p class="desc">Pelo extrato bancário (data em que o dinheiro entrou ou saiu) · resultado da DRE pela competência, para comparar</p>
     <div class="tab-wrap" style="max-height:none"><table>${th(["Mês","Recebimentos operacionais","Pagamentos operacionais","Geração de caixa operacional","% dos recebimentos","Investimentos, empréstimos e sócios","Aplicações financeiras","Variação do caixa","Saldo final em conta","Lucro líquido na DRE","Caixa operacional − lucro da DRE"])}<tbody>${
-      CAL.map(m => { const x = pm[m], on = x && sel.has(m); return `<tr><td class="${on ? "" : "fraco"}">${rotMesL(m)}</td>${x && on ? `<td class="num tnum">${v0(x.recebimentos)}</td><td class="num tnum">${v0(x.pagamentos)}</td>
+      CALC.map(m => { const x = pm[m], on = x && selC.has(m); return `<tr><td class="${on ? "" : "fraco"}">${rotMesL(m)}</td>${x && on ? `<td class="num tnum">${v0(x.recebimentos)}</td><td class="num tnum">${v0(x.pagamentos)}</td>
         <td class="num tnum"><b>${v0(x.geracao_operacional)}</b></td><td class="num tnum ${x.geracao_pct < 0 ? "neg" : ""}">${pct(x.geracao_pct)}</td><td class="num tnum">${v0(x.inv_emp_socios)}</td><td class="num tnum">${v0(x.aplicacoes)}</td>
         <td class="num tnum">${v0(x.variacao)}</td><td class="num tnum">${v0(x.saldo_final)}</td><td class="num tnum">${v0(x.lucro_liquido_dre)}</td><td class="num tnum">${v0(x.caixa_menos_lucro)}</td>` : `<td colspan="10"></td>`}</tr>`; }).join("")
     }</tbody><tfoot><tr><td>Total do período</td><td class="num">${v0(receb)}</td><td class="num">${v0(pag)}</td><td class="num">${v0(totM(x => x.geracao_operacional))}</td><td class="num">${pct(receb ? totM(x => x.geracao_operacional) / receb : 0)}</td>
@@ -909,10 +922,10 @@ PAGINAS.caixa = function(el){
           pagCats.map(([c, v]) => `<tr><td>${esc(c)}</td><td class="num tnum">${v0(v)}</td><td class="num tnum">${pct(pag ? v / -pag : 0)}</td><td class="num tnum">${pct(receb ? v / receb : 0)}</td><td class="num tnum">${v0(v / nM)}</td></tr>`).join("")}</tbody></table></div></div>
     </div>
   </div>
-  <div class="card mt texto-analise"><h3>${esc((M.comentarios || [])[0]?.titulo || "5. Pontos de atenção")}</h3><p class="desc">Comentários da análise feita na planilha; os quadros acima se atualizam a cada importação de extrato</p>
-    ${(M.comentarios || []).map(c => `<p>• ${esc(c.texto)}</p>`).join("") || `<p class="fraco">Sem comentários.</p>`}</div>`;
+  ${[...new Set((M.comentarios || []).map(c => c.titulo))].map(tt => `<div class="card mt texto-analise"><h3>${esc(tt)}</h3><p class="desc">Comentários da análise feita na planilha; os quadros acima se atualizam a cada importação de extrato</p>
+    ${M.comentarios.filter(c => c.titulo === tt).map(c => `<p>• ${esc(c.texto)}</p>`).join("")}</div>`).join("") || `<div class="card mt texto-analise"><p class="fraco">Sem comentários.</p></div>`}`;
 
-  const ms4 = C.meses.filter(m => sel.has(m));
+  const ms4 = C.meses.filter(m => selC.has(m));
   grafico($("#g25"), {type:"bar", data:{labels: ms4.map(rotMes), datasets:[
     {label:"Recebimentos operacionais", data: ms4.map(m => pm[m].recebimentos), backgroundColor:"#3A466C", categoryPercentage:.6, barPercentage:.9, order:1},
     {label:"Pagamentos operacionais", data: ms4.map(m => pm[m].pagamentos), backgroundColor:"#C8A35A", categoryPercentage:.6, barPercentage:.9, order:1},
@@ -1066,16 +1079,16 @@ function colunasFicha(){
 /* ======================================================= Itens e estoque */
 PAGINAS.itens = function(el){
   const st = estado.itens || (estado.itens = {q:"", tipo:"", sit:"", conf:"", tab:{pag:0, ordem:{k:"valor_comprado", dir:-1}}});
-  const est = sum(M.itens, i => i.valor_estoque);
-  el.innerHTML = topo("Itens e estoque", "Insumos, embalagens e revenda · custo = média ponderada das compras; sem compra, vale o preço do relatório do sistema ou o manual") + `
+  const est = sum(M.itens, i => i.valor_atual);
+  el.innerHTML = topo("Itens", "Insumos, embalagens e revenda · preço nas fichas = custo médio do estoque (tela Estoque); sem custo médio, vale o preço do relatório do sistema ou o manual", false) + `
   <div class="grade k4">
     <div class="card kpi" style="min-height:0"><div class="r">Itens cadastrados</div><div class="v tnum">${M.itens.length}</div><div class="s">${M.itens.filter(i=>i.n_compras).length} com compras no período</div></div>
     <div class="card kpi" style="min-height:0"><div class="r">Comprado (total)</div><div class="v tnum">${brl0(sum(M.itens, i => i.valor_comprado))}</div><div class="s">${M.compras.length} itens de nota</div></div>
-    <div class="card kpi" style="min-height:0"><div class="r">Valor em estoque</div><div class="v tnum">${est ? brl0(est) : "–"}</div><div class="s">pelo custo médio do estoque contado</div></div>
+    <div class="card kpi" style="min-height:0"><div class="r">Valor atual em estoque</div><div class="v tnum">${est ? brl0(est) : "–"}</div><div class="s">saldo calculado × custo médio · ${rotMes(EST().meses[EST().ultimo])}</div></div>
     <div class="card kpi" style="min-height:0"><div class="r">Para conferir</div><div class="v tnum" style="color:var(--ambar)">${M.pendencias.itens_conferir}</div><div class="s">unidade de compra ou variação de preço</div></div>
   </div>
   <div class="card mt"><div class="barra-ferr">${busca("f-q", "Buscar item…", st.q)}${opcoes("f-tipo","Todos os tipos",["Insumo","Embalagem","Revenda"],st.tipo)}
-    ${opcoes("f-sit","Toda origem do preço",["Custo médio das compras","Atualizado pelo relatório","Preço manual","Sem preço"],st.sit)}
+    ${opcoes("f-sit","Toda origem do preço",["Custo médio do estoque","Atualizado pelo relatório","Preço manual","Sem preço"],st.sit)}
     ${opcoes("f-conf","Toda conferência",["OK","Para conferir"],st.conf)}</div><div id="t-itens"></div></div>`;
   const desenhar = () => {
     const q = norm(st.q);
@@ -1084,12 +1097,15 @@ PAGINAS.itens = function(el){
       {k:"nome", t:"Item", sub:r => `${esc(r.tipo)} · usado em ${r.usado_em} ficha(s)`},
       {k:"unidade_ficha", t:"Unid. ficha"},
       {k:"preco_usado", t:"Preço nas fichas", num:1, fmt:brl, sub:r => esc(r.situacao)},
-      {k:"custo_medio", t:"Custo médio", num:1, fmt:brl, sub:r => r.unidade_compra ? "por " + esc(r.unidade_compra) : ""},
+      {k:"custo_medio", t:"Custo médio do estoque", num:1, fmt:brl, sub:r => r.unidade_compra ? "por " + esc(r.unidade_compra) : ""},
       {k:"ultimo_preco", t:"Último preço", num:1, fmt:brl, sub:r => r.data_ultima_compra ? data(r.data_ultima_compra) : ""},
       {k:"preco_relatorio", t:"Preço sistema", num:1, fmt:brl},
       {k:"qtd_comprada", t:"Qtd. comprada", num:1, fmt:num},
       {k:"valor_comprado", t:"Valor comprado", num:1, fmt:brl0},
-      {k:"estoque_contado", t:"Estoque", num:1, fmt:num},
+      {k:"estoque_inicial", t:"Estoque inicial", num:1, fmt:num, sub:r => typeof r.custo_estoque_inicial === "number" ? brl(r.custo_estoque_inicial) + "/un." : ""},
+      {k:"estoque_contado", t:"Estoque contado", num:1, fmt:num},
+      {k:"saldo_atual", t:"Saldo atual", num:1, fmt:v => FX(v, 3), sub:r => esc(r.unidade_ficha || "")},
+      {k:"valor_atual", t:"Valor atual", num:1, fmt:brl},
       {k:"conferencia", t:"Conferência", fmt:v => v === "OK" ? tag("OK","ok") : tag(v.startsWith("Confira") ? "Confira a unidade" : v, "alerta")},
     ]});
   };
@@ -1097,6 +1113,184 @@ PAGINAS.itens = function(el){
   $("#f-q").addEventListener("input", e => { st.q = e.target.value; st.tab.pag = 0; desenhar(); });
   [["#f-tipo","tipo"],["#f-sit","sit"],["#f-conf","conf"]].forEach(([id,k]) => $(id).addEventListener("change", e => { st[k] = e.target.value; st.tab.pag = 0; desenhar(); }));
 }
+
+/* ======================================================= Estoque (abas Estoque e Cálculo do estoque) */
+const EST = () => M.estoque || {meses:[], itens:{}, saidas:[], ultimo:0};
+function linhasEstoque(){
+  const E = EST(), ms = M.meses.filter(m => sel.has(m));
+  let a = E.meses.indexOf(ms[0]), b = E.meses.indexOf(ms.at(-1));
+  if(a < 0) a = 0; if(b < 0) b = E.ultimo;
+  const soma = (v, i, j) => { let t = 0; for(let k = i; k <= j; k++) t += v[k] || 0; return t; };
+  const itens = Object.fromEntries(M.itens.map(i => [i.nome, i]));
+  const linhas = [];
+  for(const i of M.itens){
+    const e = E.itens[i.nome] || {}, k = i.conteudo_unidade_compra || 1;
+    const r = {nome: i.nome, tipo: i.tipo, unidade: i.unidade_ficha || "UND"};
+    if(e.sq){
+      r.sq0 = e.sq[a]; r.sv0 = e.sval[a]; r.cq = soma(e.cq, a, b); r.cv = soma(e.cv, a, b);
+      r.vq = soma(e.sv, a, b); r.oq = soma(e.so, a, b); r.cm = e.cm[b + 1];
+      r.sq1 = e.sq[b + 1]; r.sv1 = e.sval[b + 1]; r.saidas = r.sv0 + r.cv - r.sv1; r.exc = soma(e.exc, a, b);
+    } else Object.assign(r, {sq0:0, sv0:0, cq:0, cv:0, vq:0, oq:0, cm:null, sq1:0, sv1:0, saidas:0, exc:0});
+    r.contado = typeof i.estoque_contado === "number" ? i.estoque_contado * k : null;
+    r.dif = r.contado == null ? null : r.contado - r.sq1;
+    r.situacao = r.exc > .0005 ? "Saída maior que o estoque (conferir)" :
+      (!r.sq0 && !r.cq && !r.vq && !r.oq) ? "Sem movimento" : r.cm == null ? "Sem custo médio (sem compra)" : "OK";
+    linhas.push(r);
+  }
+  return {linhas, de: E.meses[a], ate: E.meses[b]};
+}
+PAGINAS.estoque = function(el){
+  const st = estado.estoque || (estado.estoque = {q:"", tipo:"", sit:"", tab:{pag:0, ordem:{k:"nome", dir:1}}});
+  const {linhas: todas, de, ate} = linhasEstoque();
+  const fim = sum(todas, r => r.sv1), comp = sum(todas, r => r.cv), sai = sum(todas, r => r.saidas), nexc = todas.filter(r => r.exc > .0005).length;
+  const zero = v => vazioV(v) || Math.abs(v) < .0005 ? `<span class="fraco">-</span>` : `<span class="${v < 0 ? "neg" : ""}">${FX(v, 3)}</span>`;
+  const r2 = v => vazioV(v) || Math.abs(v) < .005 ? `<span class="fraco">-</span>` : `<span class="${v < 0 ? "neg" : ""}">${FX(v, 2)}</span>`;
+  el.innerHTML = topo("Estoque", `Período ${descPeriodo(M.meses.filter(m => sel.has(m)))}: saldo no fim ${brl(fim)} · compras ${brl(comp)} · saídas ${brl(sai)} · ${nexc} itens com saída maior que o estoque`) + `
+  <div class="grade k4">
+    <div class="card kpi" style="min-height:0"><div class="r">Saldo no fim do período</div><div class="v tnum">${brl0(fim)}</div><div class="s">${rotMes(ate)} · pelo custo médio</div></div>
+    <div class="card kpi" style="min-height:0"><div class="r">Compras</div><div class="v tnum">${brl0(comp)}</div><div class="s">notas com conferência OK</div></div>
+    <div class="card kpi" style="min-height:0"><div class="r">Saídas</div><div class="v tnum">${brl0(sai)}</div><div class="s">vendas × fichas + saídas lançadas</div></div>
+    <div class="card kpi" style="min-height:0"><div class="r">Saída maior que o estoque</div><div class="v tnum" style="color:var(--ambar)">${nexc}</div><div class="s">itens para conferir (compra não lançada ou ficha)</div></div>
+  </div>
+  <div class="card mt"><p class="nota" style="margin-top:0">Entradas pelas compras e baixa pelas vendas (quantidade vendida × ficha técnica, com os pré-preparos abertos nos insumos), mais as saídas e ajustes lançados à mão. Custo médio ponderado a cada mês: (valor do saldo + valor comprado) ÷ (quantidade do saldo + quantidade comprada); as saídas saem por esse custo. O período é o do filtro de meses. O custo médio mais recente é o preço dos itens nas fichas.</p>
+    <div class="barra-ferr">${busca("f-q", "Buscar item…", st.q)}${opcoes("f-tipo","Todos os tipos",["Insumo","Embalagem","Revenda"],st.tipo)}
+    ${opcoes("f-sit","Toda situação",["OK","Saída maior que o estoque (conferir)","Sem custo médio (sem compra)","Sem movimento"],st.sit)}</div><div id="t-est"></div></div>`;
+  const desenhar = () => {
+    const q = norm(st.q);
+    const linhas = todas.filter(r => (!q || norm(r.nome).includes(q)) && (!st.tipo || r.tipo === st.tipo) && (!st.sit || r.situacao === st.sit));
+    tabela($("#t-est"), {linhas, st: st.tab, porPagina: 60, colunas:[
+      {k:"nome", t:"Item", cls:(v, r) => r.situacao === "Sem movimento" ? "fraco" : ""},
+      {k:"tipo", t:"Tipo"}, {k:"unidade", t:"Unid."},
+      {k:"sq0", t:"Saldo inicial (qtd)", num:1, fmt:zero}, {k:"sv0", t:"Saldo inicial (R$)", num:1, fmt:r2},
+      {k:"cq", t:"Compras (qtd)", num:1, fmt:zero}, {k:"cv", t:"Compras (R$)", num:1, fmt:r2},
+      {k:"vq", t:"Saídas pelas vendas (qtd)", num:1, fmt:zero}, {k:"oq", t:"Outras saídas e ajustes (qtd)", num:1, fmt:zero},
+      {k:"cm", t:"Custo médio (fim do período)", num:1, fmt:v => vazioV(v) ? `<span class="fraco">-</span>` : "R$ " + FX(v, 4)},
+      {k:"saidas", t:"Saídas (R$)", num:1, fmt:r2},
+      {k:"sq1", t:"Saldo final (qtd)", num:1, fmt:zero}, {k:"sv1", t:"Saldo final (R$)", num:1, fmt:v => `<b>${r2(v)}</b>`},
+      {k:"exc", t:"Saída maior que o estoque (qtd)", num:1, fmt:zero},
+      {k:"contado", t:"Estoque contado", num:1, fmt:zero}, {k:"dif", t:"Diferença (contado − saldo)", num:1, fmt:zero},
+      {k:"situacao", t:"Situação", fmt:v => v === "OK" ? tag("OK","ok") : v === "Sem movimento" ? `<span class="fraco">${v}</span>` : tag(v, "alerta")},
+    ], rodape: ls => `<tr><td colspan="4"><b>Total</b></td><td class="num tnum"><b>${FX(sum(ls, r => r.sv0), 2)}</b></td><td></td><td class="num tnum"><b>${FX(sum(ls, r => r.cv), 2)}</b></td><td colspan="3"></td><td class="num tnum"><b>${FX(sum(ls, r => r.saidas), 2)}</b></td><td></td><td class="num tnum"><b>${FX(sum(ls, r => r.sv1), 2)}</b></td><td colspan="4"></td></tr>`});
+  };
+  desenhar();
+  $("#f-q").addEventListener("input", e => { st.q = e.target.value; st.tab.pag = 0; desenhar(); });
+  [["#f-tipo","tipo"],["#f-sit","sit"]].forEach(([id,k]) => $(id).addEventListener("change", e => { st[k] = e.target.value; st.tab.pag = 0; desenhar(); }));
+};
+
+PAGINAS.saidas = function(el){
+  const E = EST(), ls = E.saidas || [];
+  const cm = (item, mes) => { const e = E.itens[item]; const k = E.meses.indexOf(mes); return e && e.cm && k >= 0 ? e.cm[k + 1] : null; };
+  const linhas = ls.map(s => { const c = s.conferencia === "OK" ? cm(s.item, s.mes) : null; return {...s, custo: c, valor: c != null ? c * s.quantidade : null}; });
+  el.innerHTML = topo("Saídas de estoque", "Perdas, quebras, vencidos, consumo interno, degustação e ajustes de contagem: o que sai do estoque sem passar pelas vendas", false) + `
+  <div class="grade k4">
+    <div class="card kpi" style="min-height:0"><div class="r">Lançamentos</div><div class="v tnum">${linhas.length}</div><div class="s">${linhas.filter(s => s.conferencia === "OK").length} com conferência OK</div></div>
+    <div class="card kpi" style="min-height:0"><div class="r">Valor das saídas</div><div class="v tnum">${brl0(sum(linhas, s => s.valor))}</div><div class="s">quantidade × custo médio do mês</div></div>
+  </div>
+  <div class="card mt"><p class="nota" style="margin-top:0">Quantidade na unidade da ficha: positiva = saiu do estoque; negativa = entrou (sobra achada na contagem). O valor é a quantidade × o custo médio do item no mês. Para lançar, use a aba <b>Saídas de estoque</b> da planilha e reimporte.</p><div id="t-sai"></div></div>`;
+  tabela($("#t-sai"), {linhas, porPagina: 50, vazio: "Nenhuma saída lançada ainda. Lance na aba Saídas de estoque da planilha.", colunas:[
+    {k:"data", t:"Data", fmt:data}, {k:"item", t:"Item"}, {k:"motivo", t:"Motivo"},
+    {k:"quantidade", t:"Quantidade", num:1, fmt:v => FX(v, 3)}, {k:"unidade", t:"Unid."}, {k:"observacao", t:"Observação"},
+    {k:"mes", t:"Mês", fmt:rotMes}, {k:"custo", t:"Custo médio do mês", num:1, fmt:brl}, {k:"valor", t:"Valor (R$)", num:1, fmt:brl},
+    {k:"conferencia", t:"Conferência", fmt:tagConf},
+  ]});
+};
+
+/* ======================================================= DFC (CPC 03 (R2) com as alterações do CPC 51) */
+const DFC = () => CX().dfc;
+function cabDFC(ms, extras){
+  return `<thead><tr><th>R$</th>${ms.map(m => `<th class="num ${selC.has(m) ? "sel" : ""}">${rotMes(m)}</th>`).join("")}${extras.map(e => `<th class="num periodo">${e}</th>`).join("")}</tr></thead>`;
+}
+const CRIT_DIRETO = [
+  "Método direto: mostra as principais classes de recebimentos e pagamentos brutos, pela data do extrato. Cada categoria do caixa entra numa linha (coluna \"Linha da DFC\" das categorias do caixa); mudar a linha ali muda esta demonstração.",
+  "Juros e lucros (regra que vale a partir de 2027 para quem não tem como atividade principal investir ou financiar clientes): juros pagos e lucros distribuídos (retiradas da sócia) ficam em financiamento; juros recebidos (rendimentos das aplicações) ficam em investimento.",
+  "Parcelas do capital de giro: o extrato traz a parcela inteira (principal e juros), lançada em financiamento. Com o cronograma do empréstimo, os juros podem ser separados na linha \"Juros e encargos financeiros pagos\".",
+  "Tributos: o Simples Nacional (DAS) fica nas atividades operacionais. Ele inclui o IRPJ e a CSLL (tributos sobre o lucro), que o CPC 03 manda divulgar separadamente; a separação depende da composição de cada DAS (extrato do PGDAS-D).",
+  "Pró-labore e plano de saúde da sócia administradora são remuneração (operacional). As retiradas acima do pró-labore são distribuição de lucros (financiamento).",
+  "Caixa e equivalentes: conta corrente e, se as aplicações forem marcadas como equivalentes de caixa (Contas bancárias), também as aplicações financeiras; nesse caso aplicações e resgates deixam de aparecer como fluxo.",
+  "Fora das atividades: transferências entre contas próprias (somam zero quando todas as contas estão importadas) e movimentações ainda sem categoria, mostradas à parte para a demonstração fechar com o banco. A linha \"Diferença\" compara o saldo final com o do banco e precisa ser zero.",
+];
+const CRIT_INDIRETO = [
+  "Ponto de partida: lucro ou prejuízo operacional, subtotal novo do CPC 51. As tarifas bancárias são serviço do banco (operacional), por isso saem das despesas financeiras da DRE gerencial e entram aqui.",
+  "Variações de capital de giro: sem balanço patrimonial no modelo, cada linha é o pago ou recebido no banco menos o que a DRE reconheceu no mês. Positivo = entrou mais (ou saiu menos) caixa do que a competência, como quando o contas a receber diminui ou o fornecedor ainda não foi pago.",
+  "Estoques: a DRE gerencial usa o CMV real pelas compras do mês; por isso não há linha de variação de estoques. Se a DRE passar a usar o custo das vendas, a variação do estoque (tela Estoque) entra aqui.",
+  "Pagamentos a identificar não têm lançamento na DRE e aparecem numa linha à parte até serem classificados.",
+  "Meses sem DRE aparecem só na DFC pelo método direto. A linha \"Diferença\" compara o caixa operacional daqui com o do método direto e precisa ser zero.",
+];
+const criterios = (tit, ls) => `<div class="card mt"><h3>${tit}</h3><ul class="lista-crit">${ls.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>`;
+
+PAGINAS.dfc = function(el){
+  const D = DFC();
+  if(!D){ el.innerHTML = topo("DFC método direto", "") + `<div class="vazio">Importe os extratos OFX para montar a DFC.</div>`; return; }
+  const d = D.direto, C = CX(), ativo = m => d.ativos.includes(m);
+  const ex = d.anos.map(a => "ex" + a);
+  const anosCab = [String(+CALC[0].slice(0,4)), String(+CALC[0].slice(0,4) + 1)];
+  const extras = [...anosCab.map(a => "Exercício " + a), "Total do período"];
+  const chavesExtra = [...anosCab.map(a => "ex" + a), "total"];
+  const cel = (m, v) => `<td class="num tnum ${selC.has(m) || !m.includes("-") ? "" : "mes-fora"}">${v}</td>`;
+  const linhaV = (rot, obj, tipo) => `<tr class="${tipo}"><td>${esc(rot)}</td>${CALC.map(m => cel(m, ativo(m) ? v0(obj[m]) : "")).join("")}${chavesExtra.map(k => `<td class="num tnum periodo">${k in obj ? v0(obj[k]) : ""}</td>`).join("")}</tr>`;
+  const n = CALC.length + 4, sep = `<tr class="sep"><td colspan="${n}"></td></tr>`;
+  let corpo = "";
+  for(const l of d.linhas){
+    if(l.tipo === "titulo"){ corpo += (corpo ? sep : "") + `<tr class="cab"><td colspan="${n}">${esc(l.rotulo)}</td></tr>`; continue; }
+    corpo += linhaV(l.rotulo, l.meses, l.tipo === "subtotal" ? "grupo destaque" : "conta");
+  }
+  corpo += sep + linhaV("(=) Aumento (redução) de caixa e equivalentes de caixa", d.aumento, "grupo destaque");
+  corpo += linhaV("Caixa e equivalentes de caixa no início do período", d.caixa_inicio, "conta");
+  corpo += linhaV("CAIXA E EQUIVALENTES DE CAIXA NO FIM DO PERÍODO", d.caixa_fim, "total");
+  const banco = {}, dif = {};
+  for(const m of d.ativos){ const p = C.por_mes[m]; banco[m] = p.saldo_final + (D.equivalentes ? p.saldo_aplicado : 0); dif[m] = Math.round((d.caixa_fim[m] - banco[m]) * 100) / 100; }
+  corpo += sep + linhaV("Conferência: saldo no banco no fim do mês (Fluxo de caixa), mais o aplicado se for equivalente", banco, "pct");
+  corpo += `<tr class="pct"><td>Diferença (precisa ser zero)</td>${CALC.map(m => cel(m, ativo(m) ? (Math.abs(dif[m]) < .005 ? "0" : `<span class="neg">${FX(dif[m], 2)}</span>`) : "")).join("")}<td colspan="3"></td></tr>`;
+  const op = d.linhas.find(l => l.rotulo.startsWith("(=) Caixa líquido das atividades operacionais")).meses;
+  const msS = d.ativos.filter(m => selC.has(m));
+  el.innerHTML = topo("DFC método direto", "Demonstração dos fluxos de caixa mês a mês, com os recebimentos e pagamentos do extrato separados em atividades operacionais, de investimento e de financiamento (CPC 03 (R2) com as alterações do CPC 51, que valem a partir de 2027)") + `
+  <div class="grade k4">
+    <div class="card kpi" style="min-height:0"><div class="r">Caixa líquido operacional</div><div class="v tnum ${sum(msS, m => op[m]) < 0 ? "neg" : ""}">${brl0(sum(msS, m => op[m]))}</div><div class="s">${rotPeriodo(msS)}</div></div>
+    <div class="card kpi" style="min-height:0"><div class="r">Investimento</div><div class="v tnum">${brl0(sum(msS, m => d.linhas.find(l => l.rotulo.startsWith("(=) Caixa líquido das atividades de investimento")).meses[m]))}</div><div class="s">imobilizado, aplicações e rendimentos</div></div>
+    <div class="card kpi" style="min-height:0"><div class="r">Financiamento</div><div class="v tnum">${brl0(sum(msS, m => d.linhas.find(l => l.rotulo.startsWith("(=) Caixa líquido das atividades de financiamento")).meses[m]))}</div><div class="s">empréstimos, aportes e retiradas</div></div>
+    <div class="card kpi" style="min-height:0"><div class="r">Caixa no fim</div><div class="v tnum">${brl0(d.caixa_fim[msS.at(-1)])}</div><div class="s">${D.equivalentes ? "conta + aplicações (equivalentes)" : "conta corrente (aplicações fora do caixa)"}</div></div>
+  </div>
+  <div class="card mt"><div class="tab-wrap" style="max-height:none"><table class="dre">${cabDFC(CALC, extras)}<tbody>${corpo}</tbody></table></div>
+  <p class="nota">Exercícios e total somam todos os meses com extrato, independentemente do filtro. Meses sem extrato importado ficam em branco.</p></div>
+  ${criterios("Critérios (CPC 03 (R2) com as alterações do CPC 51)", CRIT_DIRETO)}`;
+};
+
+PAGINAS.dfci = function(el){
+  const D = DFC();
+  if(!D || !D.indireto.meses.length){ el.innerHTML = topo("DFC método indireto", "") + `<div class="vazio">Sem meses com DRE e extrato ao mesmo tempo.</div>`; return; }
+  const I = D.indireto, ms = I.meses, V = I.valores, cols = [...ms, "total"];
+  const n = cols.length + 1, sep = `<tr class="sep"><td colspan="${n}"></td></tr>`;
+  const cel = (m, v) => `<td class="num tnum ${m === "total" ? "periodo" : selC.has(m) ? "" : "mes-fora"}">${v}</td>`;
+  const L = (rot, k, tipo = "conta") => `<tr class="${tipo}"><td>${esc(rot)}</td>${cols.map(m => cel(m, v0(V[m][k]))).join("")}</tr>`;
+  const T = rot => `<tr class="cab"><td colspan="${n}">${esc(rot)}</td></tr>`;
+  let c = T("FLUXOS DE CAIXA DAS ATIVIDADES OPERACIONAIS");
+  c += L("Resultado operacional na DRE gerencial", "res_op") + L("(−) Tarifas bancárias (no CPC 51, despesa operacional; na DRE gerencial, financeira)", "tarifas");
+  c += L("(=) Lucro ou prejuízo operacional (CPC 51) — ponto de partida", "lucro_op", "grupo destaque");
+  c += `<tr class="pct"><td>Ajustes por itens que não afetam o caixa</td>${cols.map(() => "<td></td>").join("")}</tr>` + L("Depreciação e amortização (a DRE gerencial ainda não registra)", "depreciacao");
+  c += `<tr class="pct"><td>Variações nos ativos e passivos operacionais (caixa − competência de cada grupo)</td>${cols.map(() => "<td></td>").join("")}</tr>`;
+  c += L("(Aumento) redução de contas a receber de clientes (cartão, iFood e aplicativos, já sem as taxas)", "v_receber");
+  c += L("Aumento (redução) de fornecedores de insumos, embalagens e mercadorias", "v_fornecedores");
+  c += L("Aumento (redução) de salários, encargos, benefícios e pró-labore a pagar", "v_pessoal");
+  c += L("Aumento (redução) de tributos sobre vendas a recolher (Simples Nacional)", "v_tributos");
+  c += L("Aumento (redução) de contas a pagar (ocupação, administrativas, comerciais e manutenção)", "v_contas");
+  c += L("Pagamentos sem lançamento na DRE (a identificar)", "v_identificar");
+  c += L("(=) Caixa líquido das atividades operacionais", "operacional", "grupo destaque");
+  c += L("Conferência: caixa operacional pelo método direto", "operacional_direto", "pct");
+  c += `<tr class="pct"><td>Diferença (precisa ser zero)</td>${cols.map(m => cel(m, Math.abs(V[m].diferenca) < .005 ? "0" : `<span class="neg">${FX(V[m].diferenca, 2)}</span>`)).join("")}</tr>`;
+  c += sep + T("FLUXOS DE CAIXA DAS ATIVIDADES DE INVESTIMENTO");
+  for(const r of ["Aquisição de imobilizado (equipamentos, obras e reformas)", "Aplicações financeiras", "Resgates de aplicações financeiras", "Juros recebidos (rendimentos de aplicações)"]) c += L(r, r);
+  c += L("(=) Caixa líquido das atividades de investimento", "investimento", "grupo destaque");
+  c += sep + T("FLUXOS DE CAIXA DAS ATIVIDADES DE FINANCIAMENTO");
+  for(const r of ["Empréstimos obtidos", "Pagamento de empréstimos (principal e juros das parcelas)", "Juros e encargos financeiros pagos", "Aportes da sócia", "Lucros distribuídos à sócia (retiradas)"]) c += L(r, r);
+  c += L("(=) Caixa líquido das atividades de financiamento", "financiamento", "grupo destaque");
+  c += sep + T("FORA DAS ATIVIDADES (CONFERÊNCIA)");
+  for(const r of ["Transferências entre contas próprias", "Movimentações a classificar (aba Extrato bancário)"]) c += L(r, r);
+  c += sep + L("(=) Aumento (redução) de caixa e equivalentes de caixa", "aumento", "grupo destaque");
+  c += L("Caixa e equivalentes de caixa no início do período", "caixa_inicio") + L("CAIXA E EQUIVALENTES DE CAIXA NO FIM DO PERÍODO", "caixa_fim", "total");
+  el.innerHTML = topo("DFC método indireto", "Parte do lucro ou prejuízo operacional (CPC 51) e chega ao caixa das atividades operacionais pelos ajustes e pelas variações de capital de giro. Sem balanço patrimonial no modelo, as variações vêm da diferença entre a DRE (competência) e o extrato (caixa) de cada grupo. Só os meses que têm DRE; investimento e financiamento vêm da DFC pelo método direto.") + `
+  <div class="card mt"><div class="tab-wrap" style="max-height:none"><table class="dre"><thead><tr><th>R$</th>${ms.map(m => `<th class="num ${selC.has(m) ? "sel" : ""}">${rotMes(m)}</th>`).join("")}<th class="num periodo">Total</th></tr></thead><tbody>${c}</tbody></table></div></div>
+  ${criterios("Critérios (CPC 03 (R2) com as alterações do CPC 51)", CRIT_INDIRETO)}`;
+};
 
 /* ======================================================= Lançamentos */
 PAGINAS.lancamentos = function(el){
@@ -1107,7 +1301,7 @@ PAGINAS.lancamentos = function(el){
     compras: M.compras.filter(c => sel.has(c.mes)),
     despesas: M.despesas.filter(d => sel.has(d.mes)),
     folha: M.folha.filter(f => sel.has(f.competencia)),
-    extrato: CX().movimentos.filter(x => sel.has(x.mes)),
+    extrato: CX().movimentos.filter(x => selC.has(x.mes)),   // extrato segue o filtro das telas de caixa
   };
   const rot = {vendas:"Vendas", compras:"Compras", despesas:"Despesas", folha:"Folha de pagamento", extrato:"Extrato bancário"};
   const resumo = {
@@ -1124,7 +1318,7 @@ PAGINAS.lancamentos = function(el){
     folha: "",
     extrato: opcoes("f-f", "Todos os grupos", [...new Set(CX().categorias.map(c => c.grupo)), "A classificar"], st.f),
   };
-  el.innerHTML = topo("Lançamentos", `Dados de ${descPeriodo(ms)} · atualizados pela carga do Excel, pelos relatórios do Cloudfy e pelos extratos OFX`) + `
+  el.innerHTML = topo("Lançamentos", `Dados de ${descPeriodo(ms)}${st.aba === "extrato" ? ` (extrato: ${descPeriodo(mesesCaixa())}, filtro das telas de caixa)` : ""} · atualizados pela carga do Excel, pelos relatórios do Cloudfy e pelos extratos OFX`) + `
   <div class="abas">${Object.keys(rot).map(a => `<button data-a="${a}" class="${st.aba===a?"on":""}">${rot[a]}<span class="n">${daAba[a].length}</span></button>`).join("")}</div>
   <div class="card"><div class="barra-ferr">${st.aba!=="folha"?busca("f-q","Buscar…",st.q):""}${filtros[st.aba]}<span style="margin-left:auto;color:var(--t2);font-size:13px">${resumo[st.aba]}</span></div><div id="t-lanc"></div></div>`;
   el.querySelectorAll(".abas button").forEach(b => b.addEventListener("click", () => { st.aba = b.dataset.a; st.q = ""; st.f = ""; render(); }));
@@ -1147,6 +1341,7 @@ PAGINAS.lancamentos = function(el){
     {k:"categoria", t:"Categoria", fmt:(v, r) => ESTATICO ? (v === "A classificar" ? tag(v, "alerta") : esc(v)) + (r.categoria_ajustada ? ` ${tag("ajustada", "info")}` : "")
       : `<select class="cat-aj" data-id="${r.id}" aria-label="Categoria" style="max-width:260px;padding:4px 6px">${[r.categoria === "A classificar" ? "A classificar" : null, ...catOpc].filter(Boolean).map(c => `<option ${c === v ? "selected" : ""}>${esc(c)}</option>`).join("")}</select>${r.categoria_ajustada ? `<span class="sub">ajustada (automática: ${esc(r.categoria_automatica)}) · <a href="#" class="cat-reset" data-id="${r.id}">voltar à regra</a></span>` : ""}`,
       sub:r => esc(r.grupo + (r.subgrupo && r.subgrupo !== r.grupo ? " › " + r.subgrupo : ""))},
+    {k:"linha_dfc", t:"Linha da DFC", cls:"quebra", fmt:v => v === "A classificar" ? tag(v, "alerta") : `<span style="font-size:11.5px">${esc(v || "–")}</span>`},
     {k:"regra", t:"Regra", num:1, fmt:v => v ? "nº " + v : "–"}, {k:"conferido_com", t:"Conferido com", cls:"quebra", fmt:v => `<span class="fraco" style="font-size:11.5px">${esc(v || "")}</span>`},
     {k:"observacao", t:"Observação", cls:"quebra", fmt:v => v ? `<span style="color:var(--ambar)">${esc(v)}</span>` : ""}];
   const campoF = {vendas:"setor", compras:"tipo", despesas:"situacao", extrato:"grupo"};
